@@ -110,8 +110,6 @@ fun TopicScreen(topicId: Int, startOffset: Int?, onBack: () -> Unit, onOpenWeb: 
     }
 }
 
-private fun Modifier.weight(1f): Modifier = this
-
 @Composable
 private fun PostCard(p: Post) {
     Card(
