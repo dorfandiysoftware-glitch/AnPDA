@@ -50,3 +50,25 @@ data class Topic(
 )
 
 const val POSTS_PER_PAGE = 20
+
+data class TopicRow(
+    val id: Int,
+    val title: String,
+    val description: String?,
+    val author: String?,
+    val lastUser: String?,
+    val lastDate: String?,
+)
+
+data class ForumPage(
+    val id: Int,
+    val title: String,
+    val subforums: List<ForumRow>,
+    val topics: List<TopicRow>,
+    val page: Int,
+    val pages: Int,
+)
+
+data class QmsContact(val id: Long, val name: String, val avatar: String?)
+
+const val TOPICS_PER_PAGE = 30

@@ -16,12 +16,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.anpda.ui.AnPdaTheme
 import app.anpda.ui.BrowserScreen
+import app.anpda.ui.ForumScreen
 import app.anpda.ui.ForumsScreen
+import app.anpda.ui.QmsScreen
 import app.anpda.ui.TopicScreen
 
 sealed interface Screen {
     data object Forums : Screen
     data class Topic(val id: Int, val st: Int? = null) : Screen
+    data class Forum(val id: Int) : Screen
+    data object Qms : Screen
     data class Web(val url: String) : Screen
 }
 
@@ -37,9 +41,19 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
                     when (top) {
                         Screen.Forums -> ForumsScreen(
+                            onOpenForum = { stack += Screen.Forum(it) },
+                            onOpenTopic = { stack += Screen.Topic(it) },
+                            onOpenQms = { stack += Screen.Qms },
+                            onOpenWeb = { stack += Screen.Web(it) },
+                        )
+                        is Screen.Forum -> ForumScreen(
+                            forumId = top.id,
+                            onBack = { stack.removeAt(stack.lastIndex) },
+                            onOpenForum = { stack += Screen.Forum(it) },
                             onOpenTopic = { stack += Screen.Topic(it) },
                             onOpenWeb = { stack += Screen.Web(it) },
                         )
+                        Screen.Qms -> QmsScreen(onBack = { stack.removeAt(stack.lastIndex) }, onOpenWeb = { stack += Screen.Web(it) })
                         is Screen.Topic -> TopicScreen(
                             topicId = top.id,
                             startOffset = top.st,

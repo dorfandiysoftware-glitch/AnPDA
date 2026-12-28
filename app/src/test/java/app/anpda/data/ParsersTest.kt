@@ -101,4 +101,42 @@ class ParsersTest {
         assertEquals(0xFFAABBCC, BodyParser.parseColor("#abc"))
         assertNull(BodyParser.parseColor("nonsense"))
     }
+
+    private val forumPageHtml = """
+        <div class="cat_name"><a href="/forum/index.php?showforum=212">Android - Программы</a></div>
+        <div class="board_forum_row"><div class="board_forum_name"><a id="f-1143" class="forum_img_with_link" href="/forum/index.php?act=auth&amp;action=markforum&amp;f=1143">+</a> <a href="/forum/index.php?showforum=1143">Важные темы</a></div>
+        <div class="board-forum-lastpost"><a href="/forum/index.php?showtopic=200728&amp;view=getlastpost">»</a> <a href="/forum/index.php?showtopic=200728&amp;view=getnewpost">Каталог</a></div>
+        <div class="board_forum_date">Сегодня, 11:58 <a href="/forum/index.php?showuser=471477">User1</a></div></div>
+        <div class="pagination"><a href="#" onclick="var pag = prompt('x','');">13 страниц</a><br><span class="pagecurrent">1</span>&nbsp;<a href="/forum/index.php?showforum=212&amp;st=30">2</a></div>
+        <div data-topic="127361"><div class="topic_title"><span class="modifier">X</span>(!)<a href="https://4pda.to/forum/index.php?showtopic=127361">Дайджест программ</a></div><div class="topic_body"><span class="topic_desc">Обзор новинок<br></span><span class="topic_desc">автор: <a href="https://4pda.to/forum/index.php?showuser=129667">Woland</a></span><br><a href="https://4pda.to/forum/index.php?showtopic=127361&amp;view=getnewpost">Новые</a> <a href="https://4pda.to/forum/index.php?showtopic=127361&amp;view=getlastpost">Послед.:</a> <a href="https://4pda.to/forum/index.php?showuser=3511604">Chudmin</a> Сегодня, 04:51</div></div>
+        <div data-topic="205839"><div class="topic_title"><span class="modifier">+</span><a href="https://4pda.to/forum/index.php?showtopic=205839">Новости ПО</a> &nbsp;<a onclick="return tpg(205839,5015);" href="#">*</a>&nbsp;<a href="https://4pda.to/forum/index.php?showtopic=205839&amp;st=20">2</a></div><div class="topic_body"><span class="topic_desc">Обзор<br></span><span class="topic_desc">автор: <a href="https://4pda.to/forum/index.php?showuser=1081351">v0rtex</a></span><br><a href="x">Новые</a> <a href="x">Послед.:</a> <a href="https://4pda.to/forum/index.php?showuser=2588182">Vlad</a> 08.10.26, 17:35</div></div>
+    """.trimIndent()
+
+    @Test fun forumPageReadsSubforumsTopicsAndPaging() {
+        val f = Parsers.forumPage(Jsoup.parse(forumPageHtml, "https://4pda.to/forum/index.php"), 212)
+        assertEquals("Android - Программы", f.title)
+        assertEquals(1, f.subforums.size)
+        assertEquals(1143, f.subforums[0].id)
+        assertEquals(2, f.topics.size)
+        val t = f.topics[0]
+        assertEquals(127361, t.id)
+        assertEquals("Дайджест программ", t.title)
+        assertEquals("Обзор новинок", t.description)
+        assertEquals("Woland", t.author)
+        assertEquals("Chudmin", t.lastUser)
+        assertEquals("Сегодня, 04:51", t.lastDate)
+        assertEquals("Новости ПО", f.topics[1].title)
+        assertEquals("08.10.26, 17:35", f.topics[1].lastDate)
+        assertEquals(13, f.pages)
+        assertEquals(1, f.page)
+    }
+
+    @Test fun qmsContacts() {
+        val html = """<div class="list-group"><a class="list-group-item text-overflow" data-member-id="9841375" href="https://4pda.to/forum/index.php?act=qms&amp;mid=9841375"><div class="bage"></div><span class="text-overflow"> <div class="avatar-wrap"><img class="avatar" src="https://4pda.to/s/a.png" title="Kilix" alt=""></div> Kilix</span></a></div>"""
+        val c = Parsers.qmsContacts(Jsoup.parse(html, "https://4pda.to/forum/index.php"))
+        assertEquals(1, c.size)
+        assertEquals(9841375L, c[0].id)
+        assertEquals("Kilix", c[0].name)
+        assertEquals("https://4pda.to/s/a.png", c[0].avatar)
+    }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,11 +34,12 @@ import app.anpda.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ForumsScreen(onOpenTopic: (Int) -> Unit, onOpenWeb: (String) -> Unit, vm: ForumsViewModel = viewModel()) {
+fun ForumsScreen(onOpenForum: (Int) -> Unit, onOpenTopic: (Int) -> Unit, onOpenQms: () -> Unit, onOpenWeb: (String) -> Unit, vm: ForumsViewModel = viewModel()) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(stringResource(R.string.app_name)) },
             actions = {
+                IconButton(onClick = onOpenQms) { Icon(Icons.Filled.Mail, stringResource(R.string.menu_qms)) }
                 IconButton(onClick = vm::load) { Icon(Icons.Filled.Refresh, stringResource(R.string.menu_reload)) }
                 IconButton(onClick = { onOpenWeb(app.anpda.web.Hosts.HOME) }) { Icon(Icons.Filled.Language, stringResource(R.string.open_web)) }
             },
@@ -71,7 +73,7 @@ fun ForumsScreen(onOpenTopic: (Int) -> Unit, onOpenWeb: (String) -> Unit, vm: Fo
                             },
                             trailingContent = f.lastDate?.let { d -> { Text(d, style = MaterialTheme.typography.labelSmall) } },
                             modifier = Modifier.clickable {
-                                onOpenWeb("https://4pda.to/forum/index.php?showforum=${f.id}")
+                                onOpenForum(f.id)
                             },
                         )
                     }

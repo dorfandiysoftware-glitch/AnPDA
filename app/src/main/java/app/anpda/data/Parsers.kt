@@ -41,13 +41,9 @@ object Parsers {
         val title = doc.selectFirst(".topic_title_post")?.let { t ->
             t.childNodes().firstOrNull()?.let { (it as? org.jsoup.nodes.TextNode)?.text() }
         }?.trim().orEmpty().ifEmpty { doc.title().removeSuffix(" - 4PDA") }
-        val pag = doc.selectFirst(".pagination")
-        val current = pag?.selectFirst(".pagecurrent")?.text()?.trim()?.toIntOrNull() ?: 1
-        val total = pag?.selectFirst("a[onclick*=prompt]")?.text()?.let { pagesRe.find(it)?.groupValues?.get(1)?.toIntOrNull() }
-            ?: pag?.select("a, .pagecurrent")?.mapNotNull { it.text().trim().toIntOrNull() }?.maxOrNull()
-            ?: 1
+        val (current, total) = pageInfo(doc)
         val posts = doc.select("div[data-post]").mapNotNull { post(it) }
-        return Topic(requestedId, title, current, maxOf(total, current), posts)
+        return Topic(requestedId, title, current, total, posts)
     }
 
     private fun post(p: Element): Post? {
@@ -67,5 +63,49 @@ object Parsers {
             rep = p.selectFirst("[data-member-rep]")?.text()?.trim(),
             body = BodyParser.parse(body),
         )
+    }
+
+    private fun pageInfo(doc: Document): Pair<Int, Int> {
+        val pag = doc.selectFirst(".pagination")
+        val current = pag?.selectFirst(".pagecurrent")?.text()?.trim()?.toIntOrNull() ?: 1
+        val total = pag?.selectFirst("a[onclick*=prompt]")?.text()?.let { pagesRe.find(it)?.groupValues?.get(1)?.toIntOrNull() }
+            ?: pag?.select("a, .pagecurrent")?.mapNotNull { it.text().trim().toIntOrNull() }?.maxOrNull()
+            ?: 1
+        return current to maxOf(total, current)
+    }
+
+    /** A forum section page (showforum=): sub-forums, then the topic list. */
+    fun forumPage(doc: Document, requestedId: Int): ForumPage {
+        val title = doc.selectFirst("div.cat_name")?.text()?.trim().orEmpty().ifEmpty { doc.title().removeSuffix(" - 4PDA") }
+        val subs = doc.select(".board_forum_row").mapNotNull { row(it) }
+        val topics = doc.select("div[data-topic]").mapNotNull { topicRow(it) }
+        val (page, pages) = pageInfo(doc)
+        return ForumPage(requestedId, title, subs, topics, page, pages)
+    }
+
+    private fun topicRow(t: Element): TopicRow? {
+        val id = t.attr("data-topic").toIntOrNull() ?: return null
+        val link = t.select(".topic_title a[href*=showtopic]").firstOrNull { !it.hasAttr("onclick") && !it.attr("href").contains("st=") } ?: return null
+        val body = t.selectFirst(".topic_body")
+        val descs = body?.select(".topic_desc").orEmpty()
+        val authorSpan = descs.firstOrNull { it.text().startsWith("автор") }
+        val desc = descs.firstOrNull { it !== authorSpan }?.text()?.trim()?.ifEmpty { null }
+        val lastUser = body?.select("a[href*=showuser]")?.lastOrNull { a -> authorSpan == null || a.parents().none { it === authorSpan } }
+        return TopicRow(
+            id = id,
+            title = link.text().trim(),
+            description = desc,
+            author = authorSpan?.selectFirst("a")?.text()?.trim(),
+            lastUser = lastUser?.text()?.trim(),
+            lastDate = body?.ownText()?.trim()?.ifEmpty { null },
+        )
+    }
+
+    /** QMS contact list (act=qms). */
+    fun qmsContacts(doc: Document): List<QmsContact> = doc.select("a.list-group-item[data-member-id]").mapNotNull { a ->
+        val id = a.attr("data-member-id").toLongOrNull() ?: return@mapNotNull null
+        val img = a.selectFirst("img.avatar")
+        val name = img?.attr("title")?.ifBlank { null } ?: a.selectFirst("span.text-overflow")?.text()?.trim() ?: return@mapNotNull null
+        QmsContact(id, name, img?.absUrl("src")?.ifEmpty { null })
     }
 }
