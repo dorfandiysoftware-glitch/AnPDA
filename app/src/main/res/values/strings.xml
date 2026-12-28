@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AnPDA</string>
+    <string name="menu_reload">Reload</string>
+    <string name="menu_login">Sign in</string>
+    <string name="menu_forum">Forum</string>
+    <string name="menu_qms">QMS</string>
+    <string name="menu_save">Save page sample</string>
+    <string name="menu_external">Allow other hosts (captcha)</string>
+    <string name="signed_in">Signed in</string>
+    <string name="signed_out">Signed out</string>
+    <string name="sign_out">Sign out and clear data</string>
+    <string name="share_sample">Send page sample</string>
+    <string name="save_failed">Could not read the page</string>
+    <string name="sample_hint">The sample has tokens removed and scripts stripped. Check it for anything personal before sending.</string>
+</resources>

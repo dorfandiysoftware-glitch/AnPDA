@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AnPDA</string>
+    <string name="menu_reload">Оновити</string>
+    <string name="menu_login">Увійти</string>
+    <string name="menu_forum">Форум</string>
+    <string name="menu_qms">QMS</string>
+    <string name="menu_save">Зберегти зразок сторінки</string>
+    <string name="menu_external">Дозволити інші хости (капча)</string>
+    <string name="signed_in">Ви увійшли</string>
+    <string name="signed_out">Ви не увійшли</string>
+    <string name="sign_out">Вийти й очистити дані</string>
+    <string name="share_sample">Надіслати зразок сторінки</string>
+    <string name="save_failed">Не вдалося прочитати сторінку</string>
+    <string name="sample_hint">У зразку вирізано токени та скрипти. Перевірте, чи немає там особистого, перш ніж надсилати.</string>
+</resources>
