@@ -16,7 +16,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Checkbox
@@ -53,7 +52,7 @@ private const val KEY_EXTERNAL = "allow_external"
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun BrowserScreen() {
+fun BrowserScreen(startUrl: String = Hosts.HOME, onClose: (() -> Unit)? = null) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     var allowExternal by remember { mutableStateOf(prefs.getBoolean(KEY_EXTERNAL, false)) }
@@ -63,9 +62,9 @@ fun BrowserScreen() {
     var web by remember { mutableStateOf<WebView?>(null) }
     var currentUrl by remember { mutableStateOf<String?>(null) }
 
-    BackHandler(enabled = web?.canGoBack() == true) { web?.goBack() }
+    BackHandler(enabled = web?.canGoBack() == true || onClose != null) { if (web?.canGoBack() == true) web?.goBack() else onClose?.invoke() }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(stringResource(if (signedIn) R.string.signed_in else R.string.signed_out)) },
             actions = {
@@ -156,7 +155,7 @@ fun BrowserScreen() {
                     wv.webChromeClient = object : android.webkit.WebChromeClient() {
                         override fun onProgressChanged(view: WebView, newProgress: Int) { progress = newProgress }
                     }
-                    wv.loadUrl(Hosts.HOME)
+                    wv.loadUrl(startUrl)
                 }
             },
             onRelease = { it.destroy(); web = null },

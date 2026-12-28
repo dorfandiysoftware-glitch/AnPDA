@@ -13,4 +13,9 @@
     <string name="share_sample">Send page sample</string>
     <string name="save_failed">Could not read the page</string>
     <string name="sample_hint">The sample has tokens removed and scripts stripped. Check it for anything personal before sending.</string>
+    <string name="open_web">Open on the site</string>
+    <string name="retry">Retry</string>
+    <string name="prev">Previous page</string>
+    <string name="next">Next page</string>
+    <string name="page_of">Page %1$d of %2$d</string>
 </resources>

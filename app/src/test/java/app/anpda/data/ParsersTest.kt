@@ -1,0 +1,104 @@
+package app.anpda.data
+
+import org.jsoup.Jsoup
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Fixtures mirror the markup of real 4pda.to pages (December 2026 samples) with invented text. */
+class ParsersTest {
+    private val forumHtml = """
+        <div id="fc_281" style="display:none"><div class="cat_name"><a href="https://4pda.to/forum/index.php?showforum=281">Android</a></div></div>
+        <div id="fo_281"><div class="cat_name"><a href="https://4pda.to/forum/index.php?showforum=281">Android</a></div>
+        <div class="board_forum_row"><div class="board_forum_name"><a id="f-282" class="forum_img_with_link" href="https://4pda.to/forum/index.php?act=auth&amp;action=markforum&amp;f=282&amp;fromforum=281&amp;i=1">+</a> <a href="https://4pda.to/forum/index.php?showforum=282">Android - Первая помощь</a></div>
+        <div class="board-forum-lastpost"><a href="https://4pda.to/forum/index.php?showtopic=1120280&amp;view=getlastpost">»</a> <a href="https://4pda.to/forum/index.php?showtopic=1120280&amp;view=getnewpost">Энергопотребление</a></div>
+        <div class="board_forum_date">Сегодня, 10:58 <a href="https://4pda.to/forum/index.php?showuser=11675670">LAS90</a></div></div>
+        <div class="board_forum_row"><div class="board_forum_name"><a id="f-283" class="forum_img_with_link" href="x">+</a> <a href="https://4pda.to/forum/index.php?showforum=283">Android - FAQ</a></div></div>
+        </div>
+    """.trimIndent()
+
+    @Test fun forumIndexReadsCategoriesAndRows() {
+        val cats = Parsers.forumIndex(Jsoup.parse(forumHtml, "https://4pda.to/forum/"))
+        assertEquals(1, cats.size)
+        assertEquals("Android", cats[0].title)
+        assertEquals(2, cats[0].forums.size)
+        val r = cats[0].forums[0]
+        assertEquals(282, r.id)
+        assertEquals("Android - Первая помощь", r.title)
+        assertEquals(1120280, r.lastTopicId)
+        assertEquals("Энергопотребление", r.lastTopicTitle)
+        assertEquals("Сегодня, 10:58", r.lastDate)
+        assertEquals("LAS90", r.lastUser)
+        assertNull(cats[0].forums[1].lastTopicId)
+    }
+
+    private val topicHtml = """
+        <div class="pagination"><a href="#" onclick="var pag = prompt('x','');">8 страниц</a><br><span class="pagecurrent">1</span>&nbsp;<a href="https://4pda.to/forum/index.php?showtopic=1&amp;st=20">2</a></div>
+        <div class="topic_title_post">Test Launcher | short description<br><form></form></div>
+        <div data-post="100" class=""><a name="entry100"></a><div class="post_header_container"><div class="post_header">
+          <span class="post_date">12.11.26, 11:15&nbsp;| <a href="https://4pda.to/forum/index.php?showtopic=1&amp;view=findpost&amp;p=100">#1</a></span><br>
+          <span class="post_nick"><font color="green">●</font> <div class="dropdown"><a data-toggle="dropdown" href="https://4pda.to/forum/index.php?showuser=5260130">Nick<i class="icon as-text">ᵥ</i></a><ul class="dropdown-menu"><li><a href="https://4pda.to/forum/index.php?showuser=5260130">Профиль</a></li></ul></div></span><br>
+          <span class="post_user_info"><span style="color:#FF9900">Постоянный</span></span><br>Реп: (<a href="x"><span data-member-rep="5260130">967</span></a>)</div></div>
+          <div class="post_body " id="post-main-100"><span style="font-size:14pt"><b><span style="color:blue">Title</span></b></span><br>
+            Hello <a href="https://example.org/x">link</a> world<br>
+            <img src="https://4pda.to/s/a.png" class="linked-image" alt="img">
+            <div class="post-block quote"><div class="block-title">Someone @ 15.11.26 <a href="/forum/index.php?act=findpost&amp;pid=1"><img src="g.gif" alt="*"></a></div><div class="block-body">quoted text</div></div>
+            after quote
+            <div class="post-block spoil close"><a name="Spoil-1"> # </a><div class="block-title">Screens</div><div class="block-body">
+              <table id="ipb-attach-table-1-bb"><tbody><tr><td><a href="https://4pda.to/forum/dl/post/1/s.jpg"><img src="https://4pda.to/s/t.jpg" class="attach"></a></td></tr></tbody></table></div></div>
+            <a class="ipb-attach attach-file" href="https://4pda.to/forum/dl/post/2/app.apk"><img src="i.gif" alt="Прикрепленный файл">app.apk</a> ( 5 МБ )
+          </div></div>
+        <div data-post="101" class=""><div class="post_header_container"><div class="post_header"><span class="post_date">Вчера, 09:14&nbsp;| <a href="x">#2</a></span></div></div><div class="post_body">second</div></div>
+    """.trimIndent()
+
+    private val topic get() = Parsers.topic(Jsoup.parse(topicHtml, "https://4pda.to/forum/index.php"), 1)
+
+    @Test fun topicHeaderAndPaging() {
+        val t = topic
+        assertEquals("Test Launcher | short description", t.title)
+        assertEquals(1, t.page)
+        assertEquals(8, t.pages)
+        assertEquals(2, t.posts.size)
+    }
+
+    @Test fun postMeta() {
+        val p = topic.posts[0]
+        assertEquals(100L, p.id)
+        assertEquals("#1", p.number)
+        assertEquals("12.11.26, 11:15", p.date)
+        assertEquals("Nick", p.author)
+        assertEquals(5260130L, p.authorId)
+        assertEquals("Постоянный", p.group)
+        assertEquals("967", p.rep)
+    }
+
+    @Test fun postBodyBlocks() {
+        val b = topic.posts[0].body
+        val para = b[0] as Block.Paragraph
+        assertEquals("Title", para.spans[0].text)
+        assertTrue(para.spans[0].bold)
+        assertNull(para.spans.first { it.text.contains("Hello") }.link)
+        assertEquals("https://example.org/x", para.spans.first { it.text == "link" }.link)
+        assertEquals("https://4pda.to/s/a.png", (b[1] as Block.Image).url)
+        val q = b[2] as Block.Quote
+        assertEquals("Someone @ 15.11.26", q.title)
+        assertEquals("quoted text", ((q.body[0]) as Block.Paragraph).spans[0].text)
+        assertEquals("after quote", ((b[3]) as Block.Paragraph).spans[0].text)
+        val sp = b[4] as Block.Spoiler
+        assertEquals("Screens", sp.title)
+        val img = sp.body[0] as Block.Image
+        assertEquals("https://4pda.to/s/t.jpg", img.url)
+        assertEquals("https://4pda.to/forum/dl/post/1/s.jpg", img.fullUrl)
+        val f = b[5] as Block.File
+        assertEquals("app.apk", f.name)
+        assertEquals("https://4pda.to/forum/dl/post/2/app.apk", f.url)
+    }
+
+    @Test fun colors() {
+        assertEquals(0xFFFF9900, BodyParser.parseColor("#FF9900"))
+        assertEquals(0xFF1E88E5, BodyParser.parseColor("blue"))
+        assertEquals(0xFFAABBCC, BodyParser.parseColor("#abc"))
+        assertNull(BodyParser.parseColor("nonsense"))
+    }
+}

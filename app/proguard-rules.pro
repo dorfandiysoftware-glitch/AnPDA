@@ -1,1 +1,6 @@
 -dontwarn org.conscrypt.**
+-dontwarn okhttp3.internal.platform.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+-dontwarn org.jspecify.annotations.**
+-dontwarn com.google.re2j.**

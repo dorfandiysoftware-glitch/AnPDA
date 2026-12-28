@@ -1,0 +1,52 @@
+package app.anpda.data
+
+data class ForumRow(
+    val id: Int,
+    val title: String,
+    val lastTopicId: Int?,
+    val lastTopicTitle: String?,
+    val lastDate: String?,
+    val lastUser: String?,
+)
+
+data class ForumCategory(val id: Int, val title: String, val forums: List<ForumRow>)
+
+data class Span(
+    val text: String,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+    val underline: Boolean = false,
+    val strike: Boolean = false,
+    val color: Long? = null, // 0xAARRGGBB
+    val link: String? = null,
+)
+
+sealed interface Block {
+    data class Paragraph(val spans: List<Span>) : Block
+    data class Image(val url: String, val fullUrl: String? = null) : Block
+    data class File(val name: String, val url: String) : Block
+    data class Quote(val title: String, val body: List<Block>) : Block
+    data class Spoiler(val title: String, val body: List<Block>) : Block
+    data class Code(val text: String) : Block
+}
+
+data class Post(
+    val id: Long,
+    val number: String,
+    val date: String,
+    val author: String,
+    val authorId: Long?,
+    val group: String,
+    val rep: String?,
+    val body: List<Block>,
+)
+
+data class Topic(
+    val id: Int,
+    val title: String,
+    val page: Int,
+    val pages: Int,
+    val posts: List<Post>,
+)
+
+const val POSTS_PER_PAGE = 20
