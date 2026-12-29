@@ -108,4 +108,49 @@ object Parsers {
         val name = img?.attr("title")?.ifBlank { null } ?: a.selectFirst("span.text-overflow")?.text()?.trim() ?: return@mapNotNull null
         QmsContact(id, name, img?.absUrl("src")?.ifEmpty { null })
     }
+
+    /** Threads of one QMS contact (act=qms&mid=). */
+    fun qmsThreads(doc: Document): List<QmsThreadRow> = doc.select("a.list-group-item[data-thread-id]").mapNotNull { a ->
+        val id = a.attr("data-thread-id").toLongOrNull() ?: return@mapNotNull null
+        val date = a.selectFirst(".bage")?.text()?.trim()?.ifEmpty { null }
+        val c = a.clone(); c.select(".bage, label").remove()
+        QmsThreadRow(id, c.text().trim(), date)
+    }
+
+    /** Messages of one QMS thread (act=qms&mid=&t=), oldest first. */
+    fun qmsMessages(doc: Document): List<QmsMessage> {
+        var day: String? = null
+        val out = mutableListOf<QmsMessage>()
+        for (el in doc.select("div.date, div.list-group-item[data-message-id]")) {
+            if (el.hasClass("date")) { day = el.text().trim().ifEmpty { null }; continue }
+            val id = el.attr("data-message-id").toLongOrNull() ?: continue
+            val content = el.selectFirst(".msg-content") ?: continue
+            out += QmsMessage(
+                id = id,
+                mine = el.hasClass("our-message"),
+                author = el.selectFirst("strong")?.text()?.trim().orEmpty(),
+                time = el.selectFirst(".time")?.text()?.trim().orEmpty(),
+                day = day,
+                unread = el.attr("data-unread-status") == "1",
+                body = BodyParser.parse(content),
+            )
+        }
+        return out
+    }
+
+    /** Search results (act=search&result=posts): every hit is a post preceded by its topic's title bar. */
+    fun search(doc: Document): SearchPage {
+        val hits = doc.select("div[data-post]").mapNotNull { p ->
+            val post = post(p) ?: return@mapNotNull null
+            val head = p.previousElementSibling()?.takeIf { it.hasClass("cat_name") }
+            val link = head?.selectFirst("a[href*=showtopic]")
+            SearchHit(
+                topicId = link?.attr("href")?.let { topicId.find(it)?.groupValues?.get(1)?.toIntOrNull() },
+                topicTitle = head?.text()?.trim().orEmpty(),
+                post = post.copy(number = ""),
+            )
+        }
+        val (page, pages) = pageInfo(doc)
+        return SearchPage(hits, page, pages)
+    }
 }

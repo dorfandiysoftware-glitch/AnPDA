@@ -4,6 +4,7 @@ import android.webkit.CookieManager
 import app.anpda.web.Hosts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.FormBody
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -54,5 +55,12 @@ object Http {
             val cs = resp.body?.contentType()?.charset() ?: Charset.forName("windows-1251")
             Jsoup.parse(bytes.inputStream(), cs.name(), resp.request.url.toString())
         }
+    }
+
+    /** Submits a form the way the site's own pages do (windows-1251 body). Returns after the server answered. */
+    suspend fun post(url: String, fields: Map<String, String>): Unit = withContext(Dispatchers.IO) {
+        val body = FormBody.Builder(Charset.forName("windows-1251")).apply { fields.forEach { (k, v) -> add(k, v) } }.build()
+        val req = Request.Builder().url(url).header("User-Agent", UA).header("Referer", url).post(body).build()
+        client.newCall(req).execute().use { if (!it.isSuccessful) throw IOException("HTTP ${it.code}") }
     }
 }

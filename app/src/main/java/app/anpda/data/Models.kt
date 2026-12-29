@@ -72,3 +72,21 @@ data class ForumPage(
 data class QmsContact(val id: Long, val name: String, val avatar: String?)
 
 const val TOPICS_PER_PAGE = 30
+
+data class QmsThreadRow(val id: Long, val title: String, val date: String?)
+
+data class QmsMessage(
+    val id: Long,
+    val mine: Boolean,
+    val author: String,
+    val time: String,
+    val day: String?,
+    val unread: Boolean,
+    val body: List<Block>,
+)
+
+data class SearchHit(val topicId: Int?, val topicTitle: String, val post: Post)
+
+data class SearchPage(val hits: List<SearchHit>, val page: Int, val pages: Int)
+
+const val SEARCH_PER_PAGE = 20

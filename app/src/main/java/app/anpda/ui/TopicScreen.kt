@@ -66,8 +66,8 @@ import coil.compose.AsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TopicScreen(topicId: Int, startOffset: Int?, onBack: () -> Unit, onOpenWeb: (String) -> Unit) {
-    val vm: TopicViewModel = viewModel(key = "t$topicId", factory = TopicVmFactory(topicId, startOffset))
+fun TopicScreen(topicId: Int, startOffset: Int?, postId: Long?, onBack: () -> Unit, onOpenWeb: (String) -> Unit) {
+    val vm: TopicViewModel = viewModel(key = "t$topicId", factory = TopicVmFactory(topicId, startOffset, postId))
     val listState = rememberLazyListState()
     val s = vm.state
     LaunchedEffect(s) { if (s is Load.Data) listState.scrollToItem(0) }
@@ -111,9 +111,9 @@ fun TopicScreen(topicId: Int, startOffset: Int?, onBack: () -> Unit, onOpenWeb: 
 }
 
 @Composable
-private fun PostCard(p: Post) {
+internal fun PostCard(p: Post, onClick: (() -> Unit)? = null) {
     Card(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        if (onClick != null) Modifier.fillMaxWidth().padding(horizontal = 8.dp).clickable(onClick = onClick) else Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
@@ -128,7 +128,7 @@ private fun PostCard(p: Post) {
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(p.number, style = MaterialTheme.typography.labelMedium)
+                    if (p.number.isNotEmpty()) Text(p.number, style = MaterialTheme.typography.labelMedium)
                     Text(p.date, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -138,7 +138,7 @@ private fun PostCard(p: Post) {
 }
 
 @Composable
-private fun Blocks(blocks: List<Block>, modifier: Modifier = Modifier) {
+internal fun Blocks(blocks: List<Block>, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         blocks.forEach { b ->
             when (b) {

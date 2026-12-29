@@ -18,12 +18,18 @@ import app.anpda.ui.AnPdaTheme
 import app.anpda.ui.BrowserScreen
 import app.anpda.ui.ForumScreen
 import app.anpda.ui.ForumsScreen
+import app.anpda.ui.QmsChatScreen
 import app.anpda.ui.QmsScreen
+import app.anpda.ui.QmsThreadsScreen
+import app.anpda.ui.SearchScreen
 import app.anpda.ui.TopicScreen
 
 sealed interface Screen {
     data object Forums : Screen
-    data class Topic(val id: Int, val st: Int? = null) : Screen
+    data class Topic(val id: Int, val st: Int? = null, val postId: Long? = null) : Screen
+    data class QmsThreads(val mid: Long, val name: String) : Screen
+    data class QmsChat(val mid: Long, val tid: Long, val title: String) : Screen
+    data object Search : Screen
     data class Forum(val id: Int) : Screen
     data object Qms : Screen
     data class Web(val url: String) : Screen
@@ -44,6 +50,7 @@ class MainActivity : ComponentActivity() {
                             onOpenForum = { stack += Screen.Forum(it) },
                             onOpenTopic = { stack += Screen.Topic(it) },
                             onOpenQms = { stack += Screen.Qms },
+                            onOpenSearch = { stack += Screen.Search },
                             onOpenWeb = { stack += Screen.Web(it) },
                         )
                         is Screen.Forum -> ForumScreen(
@@ -53,10 +60,30 @@ class MainActivity : ComponentActivity() {
                             onOpenTopic = { stack += Screen.Topic(it) },
                             onOpenWeb = { stack += Screen.Web(it) },
                         )
-                        Screen.Qms -> QmsScreen(onBack = { stack.removeAt(stack.lastIndex) }, onOpenWeb = { stack += Screen.Web(it) })
+                        Screen.Qms -> QmsScreen(
+                            onBack = { stack.removeAt(stack.lastIndex) },
+                            onOpenContact = { id, name -> stack += Screen.QmsThreads(id, name) },
+                            onOpenWeb = { stack += Screen.Web(it) },
+                        )
+                        is Screen.QmsThreads -> QmsThreadsScreen(
+                            mid = top.mid, name = top.name,
+                            onBack = { stack.removeAt(stack.lastIndex) },
+                            onOpenThread = { tid, title -> stack += Screen.QmsChat(top.mid, tid, title) },
+                            onOpenWeb = { stack += Screen.Web(it) },
+                        )
+                        is Screen.QmsChat -> QmsChatScreen(
+                            mid = top.mid, tid = top.tid, title = top.title,
+                            onBack = { stack.removeAt(stack.lastIndex) },
+                            onOpenWeb = { stack += Screen.Web(it) },
+                        )
+                        Screen.Search -> SearchScreen(
+                            onBack = { stack.removeAt(stack.lastIndex) },
+                            onOpenHit = { h -> h.topicId?.let { stack += Screen.Topic(it, postId = h.post.id) } },
+                        )
                         is Screen.Topic -> TopicScreen(
                             topicId = top.id,
                             startOffset = top.st,
+                            postId = top.postId,
                             onBack = { stack.removeAt(stack.lastIndex) },
                             onOpenWeb = { stack += Screen.Web(it) },
                         )

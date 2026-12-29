@@ -32,10 +32,10 @@ import app.anpda.R
 import coil.ImageLoader
 import coil.compose.AsyncImage
 
-/** Contacts only for now: a contact opens the real QMS page until the dialog and send flow are built natively. */
+/** QMS contacts. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QmsScreen(onBack: () -> Unit, onOpenWeb: (String) -> Unit, vm: QmsViewModel = viewModel()) {
+fun QmsScreen(onBack: () -> Unit, onOpenContact: (Long, String) -> Unit, onOpenWeb: (String) -> Unit, vm: QmsViewModel = viewModel()) {
     val ctx = LocalContext.current
     val loader = remember { ImageLoader.Builder(ctx).okHttpClient(app.anpda.data.Http.client).build() }
     Column(Modifier.fillMaxSize()) {
@@ -61,7 +61,7 @@ fun QmsScreen(onBack: () -> Unit, onOpenWeb: (String) -> Unit, vm: QmsViewModel 
                         leadingContent = {
                             AsyncImage(c.avatar, null, imageLoader = loader, modifier = Modifier.size(40.dp).clip(CircleShape))
                         },
-                        modifier = Modifier.clickable { onOpenWeb("https://4pda.to/forum/index.php?act=qms&mid=${c.id}") },
+                        modifier = Modifier.clickable { onOpenContact(c.id, c.name) },
                     )
                 }
             }

@@ -19,4 +19,12 @@
     <string name="next">Наступна сторінка</string>
     <string name="page_of">Сторінка %1$d з %2$d</string>
     <string name="qms_empty">Контактів немає (або ви не увійшли)</string>
+    <string name="search">Пошук</string>
+    <string name="search_hint">Пошук по форуму</string>
+    <string name="search_none">Нічого не знайдено</string>
+    <string name="qms_new">Новий діалог</string>
+    <string name="qms_subject">Тема</string>
+    <string name="qms_message">Повідомлення</string>
+    <string name="qms_send">Надіслати</string>
+    <string name="cancel">Скасувати</string>
 </resources>

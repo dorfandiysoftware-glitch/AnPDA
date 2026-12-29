@@ -139,4 +139,47 @@ class ParsersTest {
         assertEquals("Kilix", c[0].name)
         assertEquals("https://4pda.to/s/a.png", c[0].avatar)
     }
+
+    @Test fun qmsThreadsAndMessages() {
+        val threads = """<a class="list-group-item text-overflow" href="https://4pda.to/forum/index.php?act=qms&amp;mid=9&amp;t=77" data-thread-id="77" id="row-thread-id-77"><label class="check-item"><input type="checkbox"></label><div class="bage fixed right">25 авг. 20:15</div>Test thread (1)</a>"""
+        val t = Parsers.qmsThreads(Jsoup.parse(threads, "https://4pda.to/forum/index.php"))
+        assertEquals(1, t.size)
+        assertEquals(77L, t[0].id)
+        assertEquals("Test thread (1)", t[0].title)
+        assertEquals("25 авг. 20:15", t[0].date)
+
+        val chat = """
+            <div class="date"><div class="text">25 авг.</div></div>
+            <div class="list-group-item our-message" data-message-id="1" data-unread-status="0"><div class="time"><b class="read-status"></b> 20:15 </div><strong><span style="color:green">Me</span></strong><br><div class="msg-content emoticons">Hello<br>second line</div></div>
+            <div class="date"><div class="text">26 авг.</div></div>
+            <div class="list-group-item" data-message-id="2" data-unread-status="1"><div class="time">09:01</div><strong>Kilix</strong><br><div class="msg-content">Reply</div></div>
+        """.trimIndent()
+        val m = Parsers.qmsMessages(Jsoup.parse(chat, "https://4pda.to/forum/index.php"))
+        assertEquals(2, m.size)
+        assertTrue(m[0].mine)
+        assertEquals("Me", m[0].author)
+        assertEquals("20:15", m[0].time)
+        assertEquals("25 авг.", m[0].day)
+        assertEquals("26 авг.", m[1].day)
+        assertTrue(m[1].unread)
+        assertTrue(!m[1].mine)
+        assertEquals("Reply", (m[1].body[0] as Block.Paragraph).spans[0].text)
+    }
+
+    @Test fun searchHits() {
+        val html = """
+            <div class="pagination"><a href="#" onclick="var pag = prompt('x','');">500 страниц</a><br><span class="pagecurrent">1</span></div>
+            <div class="cat_name" style="margin-bottom:0"><a href="https://4pda.to/forum/index.php?showtopic=946260&amp;view=findpost&amp;p=83613311">Magisk modules topic</a></div>
+            <div data-post="83613311" class=""><div class="post_header_container"><div class="post_header"><span class="post_date">22.03.19, 09:36&nbsp;| <a href="x">открыть тему</a></span><br><span class="post_nick"><div class="dropdown"><a data-toggle="dropdown" href="https://4pda.to/forum/index.php?showuser=2246503">esleer<i class="icon as-text">ᵥ</i></a></div></span></div></div><div class="post_body ">found <span class="searchlite">Magisk</span></div></div>
+        """.trimIndent()
+        val r = Parsers.search(Jsoup.parse(html, "https://4pda.to/forum/index.php"))
+        assertEquals(500, r.pages)
+        assertEquals(1, r.hits.size)
+        val h = r.hits[0]
+        assertEquals(946260, h.topicId)
+        assertEquals("Magisk modules topic", h.topicTitle)
+        assertEquals("esleer", h.post.author)
+        assertEquals(83613311L, h.post.id)
+        assertEquals("", h.post.number)
+    }
 }

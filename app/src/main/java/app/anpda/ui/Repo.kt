@@ -8,6 +8,10 @@ import androidx.lifecycle.viewModelScope
 import app.anpda.data.ForumCategory
 import app.anpda.data.ForumPage
 import app.anpda.data.QmsContact
+import app.anpda.data.QmsMessage
+import app.anpda.data.QmsThreadRow
+import app.anpda.data.SEARCH_PER_PAGE
+import app.anpda.data.SearchPage
 import app.anpda.data.TOPICS_PER_PAGE
 import app.anpda.data.Http
 import app.anpda.data.POSTS_PER_PAGE
@@ -39,10 +43,11 @@ class ForumsViewModel : ViewModel() {
     }
 }
 
-class TopicViewModel(private val topicId: Int, private val startOffset: Int?) : ViewModel() {
+class TopicViewModel(private val topicId: Int, private val startOffset: Int?, private val postId: Long? = null) : ViewModel() {
     var state by mutableStateOf<Load<Topic>>(Load.Loading)
         private set
     private var job: Job? = null
+    private var postRedirectDone = false
 
     init { open(startOffset) }
 
@@ -50,7 +55,12 @@ class TopicViewModel(private val topicId: Int, private val startOffset: Int?) : 
     fun open(offset: Int?) {
         job?.cancel()
         state = Load.Loading
-        val url = if (offset == null) "$BASE?showtopic=$topicId&view=getnewpost" else "$BASE?showtopic=$topicId&st=$offset"
+        val url = when {
+            offset != null -> "$BASE?showtopic=$topicId&st=$offset"
+            postId != null && !postRedirectDone -> "$BASE?showtopic=$topicId&view=findpost&p=$postId"
+            else -> "$BASE?showtopic=$topicId&view=getnewpost"
+        }
+        postRedirectDone = true
         job = viewModelScope.launch {
             state = runCatching { Parsers.topic(Http.document(url), topicId) }
                 .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
@@ -60,9 +70,9 @@ class TopicViewModel(private val topicId: Int, private val startOffset: Int?) : 
     fun openPage(page: Int) = open((page - 1) * POSTS_PER_PAGE)
 }
 
-class TopicVmFactory(private val id: Int, private val st: Int?) : androidx.lifecycle.ViewModelProvider.Factory {
+class TopicVmFactory(private val id: Int, private val st: Int?, private val postId: Long? = null) : androidx.lifecycle.ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(modelClass: Class<T>): T = TopicViewModel(id, st) as T
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = TopicViewModel(id, st, postId) as T
 }
 
 class ForumViewModel(private val forumId: Int, startPage: Int) : ViewModel() {
@@ -100,6 +110,92 @@ class QmsViewModel : ViewModel() {
         state = Load.Loading
         viewModelScope.launch {
             state = runCatching { Parsers.qmsContacts(Http.document("$BASE?act=qms")) }
+                .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
+        }
+    }
+}
+
+class QmsThreadsViewModel(private val mid: Long) : ViewModel() {
+    var state by mutableStateOf<Load<List<QmsThreadRow>>>(Load.Loading)
+        private set
+    var sending by mutableStateOf(false)
+        private set
+    var sendError by mutableStateOf<String?>(null)
+        private set
+
+    init { load() }
+
+    fun load() {
+        state = Load.Loading
+        viewModelScope.launch {
+            state = runCatching { Parsers.qmsThreads(Http.document("$BASE?act=qms&mid=$mid")) }
+                .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
+        }
+    }
+
+    fun create(title: String, message: String, done: () -> Unit) {
+        if (sending || title.isBlank() || message.isBlank()) return
+        sending = true; sendError = null
+        viewModelScope.launch {
+            runCatching {
+                Http.post("$BASE?act=qms&mid=$mid", mapOf("action" to "create-thread", "title" to title.trim(), "message" to message.trim(), "attaches" to ""))
+            }.onSuccess { done(); load() }.onFailure { sendError = it.message ?: "Error" }
+            sending = false
+        }
+    }
+}
+
+class QmsChatViewModel(private val mid: Long, private val tid: Long) : ViewModel() {
+    var state by mutableStateOf<Load<List<QmsMessage>>>(Load.Loading)
+        private set
+    var sending by mutableStateOf(false)
+        private set
+    var sendError by mutableStateOf<String?>(null)
+        private set
+
+    init { load() }
+
+    fun load() {
+        if (state !is Load.Data) state = Load.Loading
+        viewModelScope.launch {
+            state = runCatching { Parsers.qmsMessages(Http.document("$BASE?act=qms&mid=$mid&t=$tid")) }
+                .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
+        }
+    }
+
+    fun send(text: String, done: () -> Unit) {
+        if (sending || text.isBlank()) return
+        sending = true; sendError = null
+        viewModelScope.launch {
+            runCatching {
+                Http.post("$BASE?act=qms&mid=$mid&t=$tid", mapOf("action" to "send-message", "mid" to mid.toString(), "t" to tid.toString(), "message" to text.trim(), "attaches" to ""))
+            }.onSuccess { done(); load() }.onFailure { sendError = it.message ?: "Error" }
+            sending = false
+        }
+    }
+}
+
+class SearchViewModel : ViewModel() {
+    var query by mutableStateOf("")
+    var state by mutableStateOf<Load<SearchPage>?>(null)
+        private set
+    private var job: Job? = null
+    private var lastQuery = ""
+
+    fun submit() {
+        val q = query.trim()
+        if (q.isEmpty()) return
+        lastQuery = q
+        open(1)
+    }
+
+    fun open(page: Int) {
+        job?.cancel()
+        state = Load.Loading
+        val q = java.net.URLEncoder.encode(lastQuery, "windows-1251")
+        val url = "$BASE?act=search&source=all&result=posts&sort=rel&subforums=1&query=$q" + if (page > 1) "&st=${(page - 1) * SEARCH_PER_PAGE}" else ""
+        job = viewModelScope.launch {
+            state = runCatching { Parsers.search(Http.document(url)) }
                 .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
         }
     }
