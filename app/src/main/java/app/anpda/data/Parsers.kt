@@ -43,7 +43,8 @@ object Parsers {
         }?.trim().orEmpty().ifEmpty { doc.title().removeSuffix(" - 4PDA") }
         val (current, total) = pageInfo(doc)
         val posts = doc.select("div[data-post]").mapNotNull { post(it) }
-        return Topic(requestedId, title, current, total, posts)
+        val anchor = Regex("#entry(\\d+)").find(doc.location())?.groupValues?.get(1)?.toLongOrNull()
+        return Topic(requestedId, title, current, total, posts, anchor)
     }
 
     private fun post(p: Element): Post? {

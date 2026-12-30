@@ -47,6 +47,8 @@ data class Topic(
     val page: Int,
     val pages: Int,
     val posts: List<Post>,
+    /** Post the site redirected to (…#entryNNN), if any. */
+    val anchorPostId: Long? = null,
 )
 
 const val POSTS_PER_PAGE = 20

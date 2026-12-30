@@ -70,7 +70,16 @@ fun TopicScreen(topicId: Int, startOffset: Int?, postId: Long?, view: String?, o
     val vm: TopicViewModel = viewModel(key = "t$topicId-$postId-$startOffset-$view", factory = TopicVmFactory(topicId, startOffset, postId, view))
     val listState = rememberLazyListState()
     val s = vm.state
-    LaunchedEffect(s) { if (s is Load.Data) listState.scrollToItem(0) }
+    // Jump to the requested post (link target) or to the post the site redirected to; later page changes start at the top.
+    var pendingPost by remember { mutableStateOf(postId) }
+    LaunchedEffect(s) {
+        if (s is Load.Data) {
+            val target = pendingPost ?: s.value.anchorPostId
+            val idx = if (target != null) s.value.posts.indexOfFirst { it.id == target }.coerceAtLeast(0) else 0
+            listState.scrollToItem(idx)
+            pendingPost = null
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },

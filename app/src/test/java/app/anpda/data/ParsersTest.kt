@@ -182,4 +182,10 @@ class ParsersTest {
         assertEquals(83613311L, h.post.id)
         assertEquals("", h.post.number)
     }
+
+    @Test fun topicAnchorFromRedirectFragment() {
+        val t = Parsers.topic(Jsoup.parse(topicHtml, "https://4pda.to/forum/index.php?showtopic=1&st=40#entry101"), 1)
+        assertEquals(101L, t.anchorPostId)
+        assertNull(topic.anchorPostId)
+    }
 }
