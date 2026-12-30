@@ -18,6 +18,11 @@ import app.anpda.ui.AnPdaTheme
 import app.anpda.ui.BrowserScreen
 import app.anpda.ui.ForumScreen
 import app.anpda.ui.ForumsScreen
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import app.anpda.ui.LinkRouter
+import app.anpda.ui.LinkTarget
+import app.anpda.ui.LocalLinkHandler
 import app.anpda.ui.QmsChatScreen
 import app.anpda.ui.QmsScreen
 import app.anpda.ui.QmsThreadsScreen
@@ -26,7 +31,7 @@ import app.anpda.ui.TopicScreen
 
 sealed interface Screen {
     data object Forums : Screen
-    data class Topic(val id: Int, val st: Int? = null, val postId: Long? = null) : Screen
+    data class Topic(val id: Int, val st: Int? = null, val postId: Long? = null, val view: String? = null) : Screen
     data class QmsThreads(val mid: Long, val name: String) : Screen
     data class QmsChat(val mid: Long, val tid: Long, val title: String) : Screen
     data object Search : Screen
@@ -44,6 +49,16 @@ class MainActivity : ComponentActivity() {
                 val stack = remember { mutableStateListOf<Screen>(Screen.Forums) }
                 val top = stack.last()
                 BackHandler(enabled = stack.size > 1 && top !is Screen.Web) { stack.removeAt(stack.lastIndex) }
+                val uriHandler = LocalUriHandler.current
+                val route: (String) -> Unit = { url ->
+                    when (val t = LinkRouter.route(url)) {
+                        is LinkTarget.Topic -> stack += Screen.Topic(t.id, t.st, t.postId, t.view)
+                        is LinkTarget.Forum -> stack += Screen.Forum(t.id)
+                        is LinkTarget.Web -> stack += Screen.Web(t.url)
+                        is LinkTarget.External -> { if (t.url.startsWith("http")) runCatching { uriHandler.openUri(t.url) } }
+                    }
+                }
+                CompositionLocalProvider(LocalLinkHandler provides route) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
                     when (top) {
                         Screen.Forums -> ForumsScreen(
@@ -84,11 +99,13 @@ class MainActivity : ComponentActivity() {
                             topicId = top.id,
                             startOffset = top.st,
                             postId = top.postId,
+                            view = top.view,
                             onBack = { stack.removeAt(stack.lastIndex) },
                             onOpenWeb = { stack += Screen.Web(it) },
                         )
                         is Screen.Web -> BrowserScreen(top.url, onClose = { stack.removeAt(stack.lastIndex) })
                     }
+                }
                 }
             }
         }

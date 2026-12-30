@@ -143,16 +143,19 @@ fun QmsChatScreen(mid: Long, tid: Long, title: String, onBack: () -> Unit, onOpe
                         }
                         lastDay = m.day
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
-                            Column(
-                                Modifier.fillMaxWidth(0.85f).clip(RoundedCornerShape(18.dp))
-                                    .background(if (m.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                                    .padding(10.dp),
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(0.85f),
+                                shape = RoundedCornerShape(18.dp),
+                                color = if (m.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = if (m.mine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                             ) {
+                              Column(Modifier.padding(10.dp)) {
                                 Row {
-                                    Text(m.author, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                                    Text(m.author, style = MaterialTheme.typography.labelMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.weight(1f))
                                     Text(m.time, style = MaterialTheme.typography.labelSmall)
                                 }
                                 Blocks(m.body, Modifier.padding(top = 4.dp))
+                              }
                             }
                         }
                     }

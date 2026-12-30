@@ -43,7 +43,7 @@ class ForumsViewModel : ViewModel() {
     }
 }
 
-class TopicViewModel(private val topicId: Int, private val startOffset: Int?, private val postId: Long? = null) : ViewModel() {
+class TopicViewModel(private val topicId: Int, private val startOffset: Int?, private val postId: Long? = null, private val view: String? = null) : ViewModel() {
     var state by mutableStateOf<Load<Topic>>(Load.Loading)
         private set
     private var job: Job? = null
@@ -57,7 +57,9 @@ class TopicViewModel(private val topicId: Int, private val startOffset: Int?, pr
         state = Load.Loading
         val url = when {
             offset != null -> "$BASE?showtopic=$topicId&st=$offset"
-            postId != null && !postRedirectDone -> "$BASE?showtopic=$topicId&view=findpost&p=$postId"
+            postId != null && !postRedirectDone ->
+                if (topicId == 0) "$BASE?act=findpost&pid=$postId" else "$BASE?showtopic=$topicId&view=findpost&p=$postId"
+            view != null && !postRedirectDone -> "$BASE?showtopic=$topicId&view=$view"
             else -> "$BASE?showtopic=$topicId&view=getnewpost"
         }
         postRedirectDone = true
@@ -70,9 +72,9 @@ class TopicViewModel(private val topicId: Int, private val startOffset: Int?, pr
     fun openPage(page: Int) = open((page - 1) * POSTS_PER_PAGE)
 }
 
-class TopicVmFactory(private val id: Int, private val st: Int?, private val postId: Long? = null) : androidx.lifecycle.ViewModelProvider.Factory {
+class TopicVmFactory(private val id: Int, private val st: Int?, private val postId: Long? = null, private val view: String? = null) : androidx.lifecycle.ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(modelClass: Class<T>): T = TopicViewModel(id, st, postId) as T
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = TopicViewModel(id, st, postId, view) as T
 }
 
 class ForumViewModel(private val forumId: Int, startPage: Int) : ViewModel() {

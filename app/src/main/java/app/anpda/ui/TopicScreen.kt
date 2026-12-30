@@ -66,8 +66,8 @@ import coil.compose.AsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TopicScreen(topicId: Int, startOffset: Int?, postId: Long?, onBack: () -> Unit, onOpenWeb: (String) -> Unit) {
-    val vm: TopicViewModel = viewModel(key = "t$topicId", factory = TopicVmFactory(topicId, startOffset, postId))
+fun TopicScreen(topicId: Int, startOffset: Int?, postId: Long?, view: String?, onBack: () -> Unit, onOpenWeb: (String) -> Unit) {
+    val vm: TopicViewModel = viewModel(key = "t$topicId-$postId-$startOffset-$view", factory = TopicVmFactory(topicId, startOffset, postId, view))
     val listState = rememberLazyListState()
     val s = vm.state
     LaunchedEffect(s) { if (s is Load.Data) listState.scrollToItem(0) }
@@ -76,7 +76,7 @@ fun TopicScreen(topicId: Int, startOffset: Int?, postId: Long?, onBack: () -> Un
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
             title = { Text((s as? Load.Data)?.value?.title ?: "", maxLines = 1) },
             actions = {
-                IconButton(onClick = { onOpenWeb("https://4pda.to/forum/index.php?showtopic=$topicId") }) {
+                IconButton(onClick = { onOpenWeb(if (topicId == 0) "https://4pda.to/forum/index.php?act=findpost&pid=$postId" else "https://4pda.to/forum/index.php?showtopic=$topicId") }) {
                     Icon(Icons.Filled.Language, stringResource(R.string.open_web))
                 }
             },
@@ -183,7 +183,8 @@ internal fun Blocks(blocks: List<Block>, modifier: Modifier = Modifier) {
 private fun rememberAnnotated(spans: List<Span>): AnnotatedString {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val linkColor = MaterialTheme.colorScheme.primary
-    return remember(spans, dark, linkColor) {
+    val onLink = LocalLinkHandler.current
+    return remember(spans, dark, linkColor, onLink) {
         buildAnnotatedString {
             spans.forEach { sp ->
                 val c = sp.color?.let { Color(it) }?.takeIf { if (dark) it.luminance() > 0.12f else it.luminance() < 0.7f }
@@ -199,7 +200,7 @@ private fun rememberAnnotated(spans: List<Span>): AnnotatedString {
                 )
                 val link = sp.link?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
                 if (link != null) {
-                    withLink(LinkAnnotation.Url(link, TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)))) {
+                    withLink(LinkAnnotation.Url(link, TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))) { onLink(link) }) {
                         withStyle(style) { append(sp.text) }
                     }
                 } else withStyle(style) { append(sp.text) }
