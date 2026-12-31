@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -82,7 +81,7 @@ fun QmsThreadsScreen(mid: Long, name: String, onBack: () -> Unit, onOpenThread: 
                 }
             }
         }
-        FloatingActionButton(onClick = { creating = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).navigationBarsPadding()) {
+        FloatingActionButton(onClick = { creating = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
             Icon(Icons.Filled.Add, stringResource(R.string.qms_new))
         }
     }
@@ -164,7 +163,7 @@ fun QmsChatScreen(mid: Long, tid: Long, title: String, onBack: () -> Unit, onOpe
         }
         vm.sendError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp)) }
         Surface(tonalElevation = 3.dp) {
-            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(8.dp), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.Bottom) {
                 OutlinedTextField(
                     draft, { draft = it }, modifier = Modifier.weight(1f), maxLines = 5,
                     placeholder = { Text(stringResource(R.string.qms_message)) },

@@ -8,47 +8,94 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import app.anpda.data.LocalStore
 import app.anpda.ui.AnPdaTheme
+import app.anpda.ui.BookmarksScreen
 import app.anpda.ui.BrowserScreen
+import app.anpda.ui.FavoritesScreen
 import app.anpda.ui.ForumScreen
 import app.anpda.ui.ForumsScreen
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalUriHandler
+import app.anpda.ui.HistoryScreen
 import app.anpda.ui.LinkRouter
 import app.anpda.ui.LinkTarget
 import app.anpda.ui.LocalLinkHandler
+import app.anpda.ui.NewsScreen
+import app.anpda.ui.ProfileScreen
 import app.anpda.ui.QmsChatScreen
 import app.anpda.ui.QmsScreen
 import app.anpda.ui.QmsThreadsScreen
 import app.anpda.ui.SearchScreen
+import app.anpda.ui.SettingsScreen
 import app.anpda.ui.TopicScreen
+
+enum class Tab(val label: Int, val icon: ImageVector) {
+    News(R.string.tab_news, Icons.AutoMirrored.Filled.Article),
+    Saved(R.string.tab_saved, Icons.Filled.Star),
+    Qms(R.string.tab_qms, Icons.Filled.Mail),
+    Bookmarks(R.string.tab_bookmarks, Icons.Filled.Bookmark),
+    Replies(R.string.tab_replies, Icons.AutoMirrored.Filled.Reply),
+    Profile(R.string.tab_profile, Icons.Filled.Person),
+}
 
 sealed interface Screen {
     data object Forums : Screen
+    data object Settings : Screen
+    data object History : Screen
+    data class Activity(val uid: Long) : Screen
+    data class Forum(val id: Int) : Screen
     data class Topic(val id: Int, val st: Int? = null, val postId: Long? = null, val view: String? = null) : Screen
     data class QmsThreads(val mid: Long, val name: String) : Screen
     data class QmsChat(val mid: Long, val tid: Long, val title: String) : Screen
     data object Search : Screen
-    data class Forum(val id: Int) : Screen
-    data object Qms : Screen
     data class Web(val url: String) : Screen
 }
+
+private const val F = "https://4pda.to/forum/index.php"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            AnPdaTheme {
-                val stack = remember { mutableStateListOf<Screen>(Screen.Forums) }
-                val top = stack.last()
-                BackHandler(enabled = stack.size > 1 && top !is Screen.Web) { stack.removeAt(stack.lastIndex) }
+            val store = remember { LocalStore(applicationContext) }
+            var mode by remember { mutableStateOf(store.themeMode) }
+            var amoled by remember { mutableStateOf(store.amoled) }
+            var dynamic by remember { mutableStateOf(store.dynamicColor) }
+            AnPdaTheme(mode, amoled, dynamic) {
+                var tab by rememberSaveable { mutableStateOf(Tab.News) }
+                val stack = remember { mutableStateListOf<Screen>() }
+                val pop = { stack.removeAt(stack.lastIndex); Unit }
+                val top = stack.lastOrNull()
+
+                BackHandler(enabled = top != null && top !is Screen.Web) { pop() }
+                BackHandler(enabled = top == null && tab != Tab.News) { tab = Tab.News }
+
                 val uriHandler = LocalUriHandler.current
                 val route: (String) -> Unit = { url ->
                     when (val t = LinkRouter.route(url)) {
@@ -58,54 +105,93 @@ class MainActivity : ComponentActivity() {
                         is LinkTarget.External -> { if (t.url.startsWith("http")) runCatching { uriHandler.openUri(t.url) } }
                     }
                 }
+                val web: (String) -> Unit = { stack += Screen.Web(it) }
+
                 CompositionLocalProvider(LocalLinkHandler provides route) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
-                    when (top) {
-                        Screen.Forums -> ForumsScreen(
-                            onOpenForum = { stack += Screen.Forum(it) },
-                            onOpenTopic = { stack += Screen.Topic(it) },
-                            onOpenQms = { stack += Screen.Qms },
-                            onOpenSearch = { stack += Screen.Search },
-                            onOpenWeb = { stack += Screen.Web(it) },
-                        )
-                        is Screen.Forum -> ForumScreen(
-                            forumId = top.id,
-                            onBack = { stack.removeAt(stack.lastIndex) },
-                            onOpenForum = { stack += Screen.Forum(it) },
-                            onOpenTopic = { stack += Screen.Topic(it) },
-                            onOpenWeb = { stack += Screen.Web(it) },
-                        )
-                        Screen.Qms -> QmsScreen(
-                            onBack = { stack.removeAt(stack.lastIndex) },
-                            onOpenContact = { id, name -> stack += Screen.QmsThreads(id, name) },
-                            onOpenWeb = { stack += Screen.Web(it) },
-                        )
-                        is Screen.QmsThreads -> QmsThreadsScreen(
-                            mid = top.mid, name = top.name,
-                            onBack = { stack.removeAt(stack.lastIndex) },
-                            onOpenThread = { tid, title -> stack += Screen.QmsChat(top.mid, tid, title) },
-                            onOpenWeb = { stack += Screen.Web(it) },
-                        )
-                        is Screen.QmsChat -> QmsChatScreen(
-                            mid = top.mid, tid = top.tid, title = top.title,
-                            onBack = { stack.removeAt(stack.lastIndex) },
-                            onOpenWeb = { stack += Screen.Web(it) },
-                        )
-                        Screen.Search -> SearchScreen(
-                            onBack = { stack.removeAt(stack.lastIndex) },
-                            onOpenHit = { h -> h.topicId?.let { stack += Screen.Topic(it, postId = h.post.id) } },
-                        )
-                        is Screen.Topic -> TopicScreen(
-                            topicId = top.id,
-                            startOffset = top.st,
-                            postId = top.postId,
-                            view = top.view,
-                            onBack = { stack.removeAt(stack.lastIndex) },
-                            onOpenWeb = { stack += Screen.Web(it) },
-                        )
-                        is Screen.Web -> BrowserScreen(top.url, onClose = { stack.removeAt(stack.lastIndex) })
+                    Scaffold(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        bottomBar = {
+                            if (top == null) NavigationBar {
+                                Tab.entries.forEach { t ->
+                                    NavigationBarItem(
+                                        selected = tab == t,
+                                        onClick = { tab = t },
+                                        icon = { Icon(t.icon, null) },
+                                        label = { Text(stringResource(t.label), maxLines = 1, overflow = TextOverflow.Clip) },
+                                        alwaysShowLabel = true,
+                                    )
+                                }
+                            }
+                        },
+                    ) { inner ->
+                        Box(Modifier.fillMaxSize().padding(inner).background(MaterialTheme.colorScheme.background)) {
+                            when (top) {
+                                null -> when (tab) {
+                                    Tab.News -> NewsScreen(onOpenWeb = web)
+                                    Tab.Saved -> FavoritesScreen(onOpenTopic = { stack += Screen.Topic(it) }, onOpenWeb = web)
+                                    Tab.Qms -> QmsScreen(onBack = null, onOpenContact = { id, name -> stack += Screen.QmsThreads(id, name) }, onOpenWeb = web)
+                                    Tab.Bookmarks -> BookmarksScreen(onOpenLink = route)
+                                    Tab.Replies -> SearchScreen(
+                                        onBack = null,
+                                        onOpenHit = { h -> h.topicId?.let { stack += Screen.Topic(it, postId = h.post.id) } },
+                                        fixedUrl = "$F?act=mentions",
+                                        title = stringResource(R.string.tab_replies),
+                                    )
+                                    Tab.Profile -> ProfileScreen(
+                                        onOpenForums = { stack += Screen.Forums },
+                                        onOpenSearch = { stack += Screen.Search },
+                                        onOpenHistory = { stack += Screen.History },
+                                        onOpenActivity = { stack += Screen.Activity(it) },
+                                        onOpenSettings = { stack += Screen.Settings },
+                                        onOpenWeb = web,
+                                    )
+                                }
+                                Screen.Forums -> ForumsScreen(
+                                    onBack = pop,
+                                    onOpenForum = { stack += Screen.Forum(it) },
+                                    onOpenTopic = { stack += Screen.Topic(it) },
+                                    onOpenSearch = { stack += Screen.Search },
+                                    onOpenWeb = web,
+                                )
+                                is Screen.Forum -> ForumScreen(
+                                    forumId = top.id,
+                                    onBack = pop,
+                                    onOpenForum = { stack += Screen.Forum(it) },
+                                    onOpenTopic = { stack += Screen.Topic(it) },
+                                    onOpenWeb = web,
+                                )
+                                is Screen.Topic -> TopicScreen(
+                                    topicId = top.id, startOffset = top.st, postId = top.postId, view = top.view,
+                                    onBack = pop, onOpenWeb = web,
+                                )
+                                is Screen.QmsThreads -> QmsThreadsScreen(
+                                    mid = top.mid, name = top.name, onBack = pop,
+                                    onOpenThread = { tid, title -> stack += Screen.QmsChat(top.mid, tid, title) },
+                                    onOpenWeb = web,
+                                )
+                                is Screen.QmsChat -> QmsChatScreen(mid = top.mid, tid = top.tid, title = top.title, onBack = pop, onOpenWeb = web)
+                                Screen.Search -> SearchScreen(
+                                    onBack = pop,
+                                    onOpenHit = { h -> h.topicId?.let { stack += Screen.Topic(it, postId = h.post.id) } },
+                                )
+                                is Screen.Activity -> SearchScreen(
+                                    onBack = pop,
+                                    onOpenHit = { h -> h.topicId?.let { stack += Screen.Topic(it, postId = h.post.id) } },
+                                    fixedUrl = "$F?act=search&username-id=${top.uid}&source=pst&sort=dd&noform=1",
+                                    title = stringResource(R.string.profile_activity),
+                                )
+                                Screen.History -> HistoryScreen(onBack = pop, onOpenLink = route)
+                                Screen.Settings -> SettingsScreen(
+                                    mode = mode, amoled = amoled, dynamic = dynamic,
+                                    onMode = { mode = it; store.themeMode = it },
+                                    onAmoled = { amoled = it; store.amoled = it },
+                                    onDynamic = { dynamic = it; store.dynamicColor = it },
+                                    onBack = pop,
+                                )
+                                is Screen.Web -> BrowserScreen(top.url, onClose = pop)
+                            }
+                        }
                     }
-                }
                 }
             }
         }

@@ -6,7 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.anpda.data.ForumCategory
+import app.anpda.data.FavoritesPage
 import app.anpda.data.ForumPage
+import app.anpda.data.NewsItem
 import app.anpda.data.QmsContact
 import app.anpda.data.QmsMessage
 import app.anpda.data.QmsThreadRow
@@ -183,6 +185,14 @@ class SearchViewModel : ViewModel() {
         private set
     private var job: Job? = null
     private var lastQuery = ""
+    private var fixedUrl: String? = null
+
+    /** For list pages that are not a text search (mentions, my replies). */
+    fun openFixed(url: String) {
+        if (fixedUrl == url && state != null) return
+        fixedUrl = url
+        open(1)
+    }
 
     fun submit() {
         val q = query.trim()
@@ -195,10 +205,94 @@ class SearchViewModel : ViewModel() {
         job?.cancel()
         state = Load.Loading
         val q = java.net.URLEncoder.encode(lastQuery, "windows-1251")
-        val url = "$BASE?act=search&source=all&result=posts&sort=rel&subforums=1&query=$q" + if (page > 1) "&st=${(page - 1) * SEARCH_PER_PAGE}" else ""
+        val paging = if (page > 1) "&st=${(page - 1) * SEARCH_PER_PAGE}" else ""
+        val url = fixedUrl?.let { it + paging } ?: ("$BASE?act=search&source=all&result=posts&sort=rel&subforums=1&query=$q" + paging)
         job = viewModelScope.launch {
             state = runCatching { Parsers.search(Http.document(url)) }
                 .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
+        }
+    }
+}
+
+class NewsViewModel : ViewModel() {
+    var items by mutableStateOf<List<NewsItem>>(emptyList())
+        private set
+    var state by mutableStateOf<Load<Unit>>(Load.Loading)
+        private set
+    var loadingMore by mutableStateOf(false)
+        private set
+    private var page = 0
+    private var pages = 1
+
+    init { refresh() }
+
+    fun refresh() {
+        page = 0; pages = 1; items = emptyList(); state = Load.Loading
+        loadNext()
+    }
+
+    fun loadNext() {
+        if (loadingMore || (page >= pages && page != 0)) return
+        loadingMore = true
+        val next = page + 1
+        viewModelScope.launch {
+            runCatching { Parsers.news(Http.document(if (next == 1) "https://4pda.to/" else "https://4pda.to/page/$next/")) }
+                .onSuccess { r ->
+                    page = next; pages = r.pages
+                    items = (items + r.items).distinctBy { it.url }
+                    state = if (items.isEmpty()) Load.Error("No news found on the page") else Load.Data(Unit)
+                }
+                .onFailure { if (items.isEmpty()) state = Load.Error(it.message ?: "Error") }
+            loadingMore = false
+        }
+    }
+}
+
+class FavoritesViewModel : ViewModel() {
+    var state by mutableStateOf<Load<FavoritesPage>>(Load.Loading)
+        private set
+
+    init { load() }
+
+    fun load() {
+        state = Load.Loading
+        viewModelScope.launch {
+            state = runCatching { Parsers.favorites(Http.document("$BASE?act=fav")) }
+                .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
+        }
+    }
+}
+
+data class ProfileInfo(val uid: Long?, val nick: String?, val logoutUrl: String?)
+
+class ProfileViewModel : ViewModel() {
+    var state by mutableStateOf<Load<ProfileInfo>>(Load.Loading)
+        private set
+
+    init { load() }
+
+    fun load() {
+        state = Load.Loading
+        viewModelScope.launch {
+            state = runCatching {
+                val idx = Http.document("$BASE?act=idx")
+                val uid = Parsers.currentUserId(idx)
+                val nick = uid?.let { runCatching { Http.document("$BASE?showuser=$it").title().removeSuffix(" - 4PDA").trim() }.getOrNull() }
+                ProfileInfo(uid, nick, Parsers.logoutUrl(idx))
+            }.fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
+        }
+    }
+
+    /** Ends the server session when the logout link is known, then always clears local cookies and site data. */
+    fun logout(done: () -> Unit) {
+        val url = (state as? Load.Data)?.value?.logoutUrl
+        viewModelScope.launch {
+            if (url != null) runCatching { Http.document(url) }
+            val cm = android.webkit.CookieManager.getInstance()
+            cm.removeAllCookies { }
+            cm.flush()
+            android.webkit.WebStorage.getInstance().deleteAllData()
+            done()
         }
     }
 }

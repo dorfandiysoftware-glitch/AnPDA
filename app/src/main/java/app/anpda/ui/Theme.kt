@@ -31,11 +31,12 @@ private val FallbackDark = darkColorScheme(primary = Color(0xFFAAC7FF), primaryC
 private val FallbackLight = lightColorScheme(primary = Color(0xFF2A5DA8))
 
 @Composable
-fun AnPdaTheme(content: @Composable () -> Unit) {
+fun AnPdaTheme(mode: String = "system", amoled: Boolean = true, dynamicColor: Boolean = true, content: @Composable () -> Unit) {
     val ctx = LocalContext.current
-    val dark = isSystemInDarkTheme()
-    val dyn = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val scheme = if (dark) (if (dyn) dynamicDarkColorScheme(ctx) else FallbackDark).amoled()
+    val dark = when (mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+    val dyn = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val darkScheme = if (dyn) dynamicDarkColorScheme(ctx) else FallbackDark
+    val scheme = if (dark) (if (amoled) darkScheme.amoled() else darkScheme)
     else if (dyn) dynamicLightColorScheme(ctx) else FallbackLight
     MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), content = content)
 }

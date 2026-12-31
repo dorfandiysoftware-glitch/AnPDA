@@ -188,4 +188,32 @@ class ParsersTest {
         assertEquals(101L, t.anchorPostId)
         assertNull(topic.anchorPostId)
     }
+
+    @Test fun newsList() {
+        val html = """
+            <article class="post x" itemscope="" itemtype="http://schema.org/Article" itemid="464965"><div class="a"><a class="q" href="https://4pda.to/2026/12/28/464965/honor/" title="Honor X90"><img itemprop="image" src="https://4pda.to/s/a.jpg"></a><div class="v-panel"><a href="https://4pda.to/2026/12/28/464965/honor/" class="v-count" title="c">4</a><div class="p-description"><em class="date">28.12.26</em><span class="autor"><a href="https://4pda.to/forum/index.php?showuser=1">Автор</a></span></div></div></div><div class="description"><h2 class="list-post-title" itemprop="headline"><a href="https://4pda.to/2026/12/28/464965/honor/" title="Honor X90" itemprop="url"><span itemprop="name">Honor X90</span></a></h2><div itemprop="description"><p>Описание новости</p></div></div></article>
+            <article class="post"> </article>
+            <ul class="page-nav"><li class="active"><a href="/page/1/">1</a></li><li><a href="/page/2/">2</a></li><li><a href="/page/9/">9</a></li></ul>
+        """.trimIndent()
+        val n = Parsers.news(Jsoup.parse(html, "https://4pda.to/"))
+        assertEquals(1, n.items.size)
+        val i = n.items[0]
+        assertEquals("Honor X90", i.title)
+        assertEquals("https://4pda.to/2026/12/28/464965/honor/", i.url)
+        assertEquals("Описание новости", i.summary)
+        assertEquals("https://4pda.to/s/a.jpg", i.image)
+        assertEquals("28.12.26", i.date)
+        assertEquals("Автор", i.author)
+        assertEquals("4", i.comments)
+        assertEquals(9, n.pages)
+    }
+
+    @Test fun favoritesEmptyAndUser() {
+        val empty = Parsers.favorites(Jsoup.parse("<center><b>У вас нет избранных и подписок</b></center>", "https://4pda.to/forum/index.php"))
+        assertTrue(empty.empty)
+        assertTrue(empty.topics.isEmpty())
+        val menu = Jsoup.parse("""<a href="https://4pda.to/forum/index.php?showuser=12330807" title="Перейти в свой профиль">Профиль</a><a href="https://4pda.to/forum/index.php?act=auth&action=logout&k=abc" title="Выход">Выход</a>""", "https://4pda.to/forum/index.php")
+        assertEquals(12330807L, Parsers.currentUserId(menu))
+        assertEquals("https://4pda.to/forum/index.php?act=auth&action=logout&k=abc", Parsers.logoutUrl(menu))
+    }
 }

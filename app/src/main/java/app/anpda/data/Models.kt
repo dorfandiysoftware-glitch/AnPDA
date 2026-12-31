@@ -92,3 +92,19 @@ data class SearchHit(val topicId: Int?, val topicTitle: String, val post: Post)
 data class SearchPage(val hits: List<SearchHit>, val page: Int, val pages: Int)
 
 const val SEARCH_PER_PAGE = 20
+
+data class NewsItem(
+    val title: String,
+    val url: String,
+    val summary: String,
+    val image: String?,
+    val date: String,
+    val author: String,
+    val comments: String?,
+)
+
+data class NewsPage(val items: List<NewsItem>, val page: Int, val pages: Int)
+
+data class FavoritesPage(val topics: List<TopicRow>, val empty: Boolean)
+
+data class BookmarkEntry(val title: String, val url: String, val time: Long)

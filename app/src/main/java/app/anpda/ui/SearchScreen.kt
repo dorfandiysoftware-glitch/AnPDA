@@ -41,17 +41,23 @@ import app.anpda.data.SearchHit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(onBack: () -> Unit, onOpenHit: (SearchHit) -> Unit, vm: SearchViewModel = viewModel()) {
+fun SearchScreen(
+    onBack: (() -> Unit)?,
+    onOpenHit: (SearchHit) -> Unit,
+    fixedUrl: String? = null,
+    title: String? = null,
+    vm: SearchViewModel = viewModel(key = fixedUrl ?: "search"),
+) {
     val focus = FocusRequester()
     val listState = rememberLazyListState()
     val s = vm.state
-    LaunchedEffect(Unit) { if (s == null) runCatching { focus.requestFocus() } }
+    LaunchedEffect(fixedUrl) { if (fixedUrl != null) vm.openFixed(fixedUrl) else if (s == null) runCatching { focus.requestFocus() } }
     LaunchedEffect(s) { if (s is Load.Data) listState.scrollToItem(0) }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
+            navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
             title = {
-                OutlinedTextField(
+                if (fixedUrl != null) Text(title.orEmpty()) else OutlinedTextField(
                     value = vm.query, onValueChange = { vm.query = it }, singleLine = true,
                     placeholder = { Text(stringResource(R.string.search_hint)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -63,7 +69,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenHit: (SearchHit) -> Unit, vm: SearchV
         when (s) {
             null -> Unit
             Load.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
-            is Load.Error -> ErrorBox(s.message, vm::submit)
+            is Load.Error -> ErrorBox(s.message) { if (fixedUrl != null) vm.open(1) else vm.submit() }
             is Load.Data -> {
                 val r = s.value
                 if (r.hits.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { Text(stringResource(R.string.search_none)) }

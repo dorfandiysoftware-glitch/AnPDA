@@ -35,12 +35,12 @@ import coil.compose.AsyncImage
 /** QMS contacts. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QmsScreen(onBack: () -> Unit, onOpenContact: (Long, String) -> Unit, onOpenWeb: (String) -> Unit, vm: QmsViewModel = viewModel()) {
+fun QmsScreen(onBack: (() -> Unit)?, onOpenContact: (Long, String) -> Unit, onOpenWeb: (String) -> Unit, vm: QmsViewModel = viewModel()) {
     val ctx = LocalContext.current
     val loader = remember { ImageLoader.Builder(ctx).okHttpClient(app.anpda.data.Http.client).build() }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
+            navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
             title = { Text(stringResource(R.string.menu_qms)) },
             actions = {
                 IconButton(onClick = vm::load) { Icon(Icons.Filled.Refresh, stringResource(R.string.menu_reload)) }

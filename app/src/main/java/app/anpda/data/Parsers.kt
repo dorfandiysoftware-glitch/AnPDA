@@ -143,7 +143,7 @@ object Parsers {
     fun search(doc: Document): SearchPage {
         val hits = doc.select("div[data-post]").mapNotNull { p ->
             val post = post(p) ?: return@mapNotNull null
-            val head = p.previousElementSibling()?.takeIf { it.hasClass("cat_name") }
+            val head = p.previousElementSibling()?.takeIf { it.hasClass("cat_name") || it.hasClass("topic_title_post") }
             val link = head?.selectFirst("a[href*=showtopic]")
             SearchHit(
                 topicId = link?.attr("href")?.let { topicId.find(it)?.groupValues?.get(1)?.toIntOrNull() },
@@ -154,4 +154,40 @@ object Parsers {
         val (page, pages) = pageInfo(doc)
         return SearchPage(hits, page, pages)
     }
+
+    /** News list on the 4pda.to front page (and /page/N/). Class names there are obfuscated, so only stable markers are used. */
+    fun news(doc: Document): NewsPage {
+        val items = doc.select("article[itemtype*=Article]").mapNotNull { a ->
+            val link = a.selectFirst("h2.list-post-title a[itemprop=url]") ?: return@mapNotNull null
+            val url = link.absUrl("href").ifEmpty { link.attr("href") }
+            if (url.isEmpty()) return@mapNotNull null
+            NewsItem(
+                title = link.attr("title").ifBlank { link.text() }.trim(),
+                url = url,
+                summary = a.selectFirst("div[itemprop=description]")?.text()?.trim().orEmpty().take(300),
+                image = a.selectFirst("img[itemprop=image]")?.let { it.absUrl("src").ifEmpty { null } },
+                date = a.selectFirst("em.date")?.text()?.trim().orEmpty(),
+                author = a.selectFirst("span.autor")?.text()?.trim().orEmpty(),
+                comments = a.selectFirst("a.v-count")?.text()?.trim()?.ifEmpty { null },
+            )
+        }.distinctBy { it.url }
+        val nav = doc.selectFirst("ul.page-nav")
+        val current = nav?.selectFirst("li.active")?.text()?.trim()?.toIntOrNull() ?: 1
+        val total = nav?.select("a")?.mapNotNull { it.text().trim().toIntOrNull() }?.maxOrNull() ?: current
+        return NewsPage(items, current, maxOf(total, current))
+    }
+
+    /** Favorites / subscriptions (act=fav). Rows are assumed to use the same markup as a forum topic list. */
+    fun favorites(doc: Document): FavoritesPage {
+        val topics = doc.select("div[data-topic]").mapNotNull { topicRow(it) }
+        val empty = doc.body().text().contains("нет избранных")
+        return FavoritesPage(topics, empty)
+    }
+
+    /** Id of the signed-in user, read from the forum header's "my profile" link. */
+    fun currentUserId(doc: Document): Long? =
+        doc.selectFirst("a[title=Перейти в свой профиль]")?.attr("href")?.let { userId.find(it)?.groupValues?.get(1)?.toLongOrNull() }
+
+    fun logoutUrl(doc: Document): String? =
+        doc.selectFirst("a[title=Выход]")?.let { it.absUrl("href").ifEmpty { it.attr("href") } }?.ifEmpty { null }
 }

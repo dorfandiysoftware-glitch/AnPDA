@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
@@ -35,13 +35,13 @@ import app.anpda.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ForumsScreen(onOpenForum: (Int) -> Unit, onOpenTopic: (Int) -> Unit, onOpenQms: () -> Unit, onOpenSearch: () -> Unit, onOpenWeb: (String) -> Unit, vm: ForumsViewModel = viewModel()) {
+fun ForumsScreen(onBack: () -> Unit, onOpenForum: (Int) -> Unit, onOpenTopic: (Int) -> Unit, onOpenSearch: () -> Unit, onOpenWeb: (String) -> Unit, vm: ForumsViewModel = viewModel()) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(stringResource(R.string.app_name)) },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
+            title = { Text(stringResource(R.string.menu_forum)) },
             actions = {
                 IconButton(onClick = onOpenSearch) { Icon(Icons.Filled.Search, stringResource(R.string.search)) }
-                IconButton(onClick = onOpenQms) { Icon(Icons.Filled.Mail, stringResource(R.string.menu_qms)) }
                 IconButton(onClick = vm::load) { Icon(Icons.Filled.Refresh, stringResource(R.string.menu_reload)) }
                 IconButton(onClick = { onOpenWeb(app.anpda.web.Hosts.HOME) }) { Icon(Icons.Filled.Language, stringResource(R.string.open_web)) }
             },

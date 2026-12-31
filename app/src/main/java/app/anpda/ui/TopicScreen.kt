@@ -18,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -70,6 +72,11 @@ fun TopicScreen(topicId: Int, startOffset: Int?, postId: Long?, view: String?, o
     val vm: TopicViewModel = viewModel(key = "t$topicId-$postId-$startOffset-$view", factory = TopicVmFactory(topicId, startOffset, postId, view))
     val listState = rememberLazyListState()
     val s = vm.state
+    val ctx = LocalContext.current
+    val store = remember { app.anpda.data.LocalStore(ctx) }
+    val topicUrl = "https://4pda.to/forum/index.php?showtopic=$topicId"
+    var marked by remember { mutableStateOf(store.isBookmarked(topicUrl)) }
+    LaunchedEffect(s) { if (s is Load.Data && topicId != 0 && s.value.title.isNotEmpty()) store.addHistory(s.value.title, topicUrl) }
     // Jump to the requested post (link target) or to the post the site redirected to; later page changes start at the top.
     var pendingPost by remember { mutableStateOf(postId) }
     LaunchedEffect(s) {
@@ -85,6 +92,9 @@ fun TopicScreen(topicId: Int, startOffset: Int?, postId: Long?, view: String?, o
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
             title = { Text((s as? Load.Data)?.value?.title ?: "", maxLines = 1) },
             actions = {
+                if (topicId != 0 && s is Load.Data) IconButton(onClick = { marked = store.toggleBookmark(s.value.title, topicUrl) }) {
+                    Icon(if (marked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, stringResource(R.string.menu_bookmarks))
+                }
                 IconButton(onClick = { onOpenWeb(if (topicId == 0) "https://4pda.to/forum/index.php?act=findpost&pid=$postId" else "https://4pda.to/forum/index.php?showtopic=$topicId") }) {
                     Icon(Icons.Filled.Language, stringResource(R.string.open_web))
                 }
