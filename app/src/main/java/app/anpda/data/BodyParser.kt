@@ -93,6 +93,15 @@ object BodyParser {
                 }
             }
             tag == "div" && "post-block" in cls -> block(e, cls, ctx)
+            tag == "figure" -> {
+                val img = e.selectFirst("img")
+                val src = img?.let { it.absUrl("src").ifEmpty { it.absUrl("data-src") } }.orEmpty()
+                if (src.isNotEmpty()) {
+                    ctx.flush()
+                    ctx.blocks += Block.Image(src)
+                    e.selectFirst("figcaption")?.text()?.trim()?.takeIf { it.isNotEmpty() }?.let { ctx.text(it, s.copy(italic = true)); ctx.flush() }
+                }
+            }
             tag == "span" || tag == "font" -> {
                 val c = colorOf(e)
                 walkChildren(e, if (c != null) s.copy(color = c) else s, ctx)

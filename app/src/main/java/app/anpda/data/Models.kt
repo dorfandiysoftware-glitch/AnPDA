@@ -108,3 +108,25 @@ data class NewsPage(val items: List<NewsItem>, val page: Int, val pages: Int)
 data class FavoritesPage(val topics: List<TopicRow>, val empty: Boolean)
 
 data class BookmarkEntry(val title: String, val url: String, val time: Long)
+
+data class NewsComment(
+    val id: Long,
+    val level: Int,
+    val author: String,
+    val date: String,
+    val karma: String?,
+    val avatar: String?,
+    val body: List<Block>,
+)
+
+data class Article(
+    val title: String,
+    val date: String,
+    val commentCount: String?,
+    val lead: String,
+    val body: List<Block>,
+    val source: String?,
+    val comments: List<NewsComment>,
+)
+
+data class OfflineEntry(val url: String, val title: String, val time: Long, val size: Long, val charset: String)

@@ -24,4 +24,8 @@ class LinkRouterTest {
         assertEquals(LinkTarget.External("https://4pda.to.evil.com/x"), LinkRouter.route("https://4pda.to.evil.com/x"))
         assertEquals(LinkTarget.Web("https://4pda.to/forum/index.php?showuser=1"), LinkRouter.route("http://4pda.to/forum/index.php?showuser=1"))
     }
+
+    @Test fun newsArticle() {
+        assertEquals(LinkTarget.Article("https://4pda.to/2026/12/30/456789/some-news/"), LinkRouter.route("https://4pda.to/2026/12/30/456789/some-news/"))
+    }
 }

@@ -59,9 +59,11 @@ fun ProfileScreen(
     onOpenHistory: () -> Unit,
     onOpenActivity: (Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenOffline: () -> Unit,
     onOpenWeb: (String) -> Unit,
     vm: ProfileViewModel = viewModel(),
 ) {
+    LaunchedEffect(Unit) { vm.load() }
     val s = vm.state
     val info = (s as? Load.Data)?.value
     val uid = info?.uid
@@ -102,6 +104,7 @@ fun ProfileScreen(
                 item {
                     Group {
                         MenuRow(Icons.Filled.History, R.string.profile_history, onOpenHistory)
+                        MenuRow(Icons.Filled.CloudOff, R.string.profile_offline, onOpenOffline)
                         MenuRow(Icons.Filled.PhoneAndroid, R.string.profile_devdb) { onOpenWeb("https://4pda.to/devdb/") }
                     }
                 }

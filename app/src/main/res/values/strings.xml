@@ -59,4 +59,12 @@
     <string name="settings_privacy">Privacy</string>
     <string name="settings_privacy_text">AnPDA connects only to 4pda.to. There is no analytics, crash reporting, advertising or remote configuration. Bookmarks and history stay on this device.</string>
     <string name="menu_bookmarks">Bookmark</string>
+    <string name="comments">Comments</string>
+    <string name="profile_offline">Offline</string>
+    <string name="offline_size">%1$d pages · %2$d MB</string>
+    <string name="offline_empty">No saved pages yet. Pages you open are saved here automatically.</string>
+    <string name="settings_save_offline">Save opened pages</string>
+    <string name="settings_save_offline_desc">Topics, forums and news are kept in the app\'s private storage</string>
+    <string name="settings_offline_mode">Offline mode</string>
+    <string name="settings_offline_mode_desc">Read only saved pages and do not use the network</string>
 </resources>

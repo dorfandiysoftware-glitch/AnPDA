@@ -53,4 +53,11 @@ class LocalStore(ctx: Context) {
     var dynamicColor: Boolean
         get() = prefs.getBoolean("dynamic", true)
         set(v) = prefs.edit().putBoolean("dynamic", v).apply()
+
+    var saveOffline: Boolean
+        get() = prefs.getBoolean("save_offline", true)
+        set(v) = prefs.edit().putBoolean("save_offline", v).apply()
+    var offlineMode: Boolean
+        get() = prefs.getBoolean("offline_mode", false)
+        set(v) = prefs.edit().putBoolean("offline_mode", v).apply()
 }

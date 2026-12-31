@@ -59,4 +59,12 @@
     <string name="settings_privacy">Приватність</string>
     <string name="settings_privacy_text">AnPDA підключається лише до 4pda.to. Немає аналітики, звітів про збої, реклами чи віддаленої конфігурації. Закладки й історія лишаються на цьому пристрої.</string>
     <string name="menu_bookmarks">Закладка</string>
+    <string name="comments">Коментарі</string>
+    <string name="profile_offline">Офлайн</string>
+    <string name="offline_size">%1$d сторінок · %2$d МБ</string>
+    <string name="offline_empty">Збережених сторінок ще немає. Відкриті сторінки зберігаються тут автоматично.</string>
+    <string name="settings_save_offline">Зберігати відкриті сторінки</string>
+    <string name="settings_save_offline_desc">Теми, розділи й новини лишаються в приватному сховищі застосунку</string>
+    <string name="settings_offline_mode">Офлайн-режим</string>
+    <string name="settings_offline_mode_desc">Читати лише збережені сторінки, без мережі</string>
 </resources>

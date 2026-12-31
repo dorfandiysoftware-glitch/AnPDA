@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
@@ -36,6 +37,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.anpda.data.LocalStore
 import app.anpda.ui.AnPdaTheme
+import app.anpda.ui.ArticleScreen
+import app.anpda.ui.OfflineScreen
 import app.anpda.ui.BookmarksScreen
 import app.anpda.ui.BrowserScreen
 import app.anpda.ui.FavoritesScreen
@@ -73,6 +76,8 @@ sealed interface Screen {
     data class QmsThreads(val mid: Long, val name: String) : Screen
     data class QmsChat(val mid: Long, val tid: Long, val title: String) : Screen
     data object Search : Screen
+    data class Article(val url: String) : Screen
+    data object Offline : Screen
     data class Web(val url: String) : Screen
 }
 
@@ -101,6 +106,7 @@ class MainActivity : ComponentActivity() {
                     when (val t = LinkRouter.route(url)) {
                         is LinkTarget.Topic -> stack += Screen.Topic(t.id, t.st, t.postId, t.view)
                         is LinkTarget.Forum -> stack += Screen.Forum(t.id)
+                        is LinkTarget.Article -> stack += Screen.Article(t.url)
                         is LinkTarget.Web -> stack += Screen.Web(t.url)
                         is LinkTarget.External -> { if (t.url.startsWith("http")) runCatching { uriHandler.openUri(t.url) } }
                     }
@@ -109,6 +115,7 @@ class MainActivity : ComponentActivity() {
 
                 CompositionLocalProvider(LocalLinkHandler provides route) {
                     Scaffold(
+                        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                         containerColor = MaterialTheme.colorScheme.background,
                         bottomBar = {
                             if (top == null) NavigationBar {
@@ -124,10 +131,10 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     ) { inner ->
-                        Box(Modifier.fillMaxSize().padding(inner).background(MaterialTheme.colorScheme.background)) {
+                        Box(Modifier.fillMaxSize().padding(inner).then(if (top != null) Modifier.navigationBarsPadding() else Modifier).background(MaterialTheme.colorScheme.background)) {
                             when (top) {
                                 null -> when (tab) {
-                                    Tab.News -> NewsScreen(onOpenWeb = web)
+                                    Tab.News -> NewsScreen(onOpenArticle = { stack += Screen.Article(it) }, onOpenWeb = web)
                                     Tab.Saved -> FavoritesScreen(onOpenTopic = { stack += Screen.Topic(it) }, onOpenWeb = web)
                                     Tab.Qms -> QmsScreen(onBack = null, onOpenContact = { id, name -> stack += Screen.QmsThreads(id, name) }, onOpenWeb = web)
                                     Tab.Bookmarks -> BookmarksScreen(onOpenLink = route)
@@ -142,7 +149,8 @@ class MainActivity : ComponentActivity() {
                                         onOpenSearch = { stack += Screen.Search },
                                         onOpenHistory = { stack += Screen.History },
                                         onOpenActivity = { stack += Screen.Activity(it) },
-                                        onOpenSettings = { stack += Screen.Settings },
+                                                onOpenSettings = { stack += Screen.Settings },
+                                        onOpenOffline = { stack += Screen.Offline },
                                         onOpenWeb = web,
                                     )
                                 }
@@ -182,12 +190,14 @@ class MainActivity : ComponentActivity() {
                                 )
                                 Screen.History -> HistoryScreen(onBack = pop, onOpenLink = route)
                                 Screen.Settings -> SettingsScreen(
-                                    mode = mode, amoled = amoled, dynamic = dynamic,
+                                    mode = mode, amoled = amoled, dynamic = dynamic, store = store,
                                     onMode = { mode = it; store.themeMode = it },
                                     onAmoled = { amoled = it; store.amoled = it },
                                     onDynamic = { dynamic = it; store.dynamicColor = it },
                                     onBack = pop,
                                 )
+                                is Screen.Article -> ArticleScreen(url = top.url, onBack = pop, onOpenWeb = web)
+                                Screen.Offline -> OfflineScreen(onBack = pop, onOpenLink = route)
                                 is Screen.Web -> BrowserScreen(top.url, onClose = pop)
                             }
                         }

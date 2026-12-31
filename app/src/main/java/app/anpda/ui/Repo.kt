@@ -263,6 +263,12 @@ class FavoritesViewModel : ViewModel() {
     }
 }
 
+/** The sign-in cookie carries the numeric member id; only that id is read, never the session value. */
+private fun memberIdFromCookie(): Long? =
+    android.webkit.CookieManager.getInstance().getCookie("https://4pda.to")
+        ?.split(';')?.map { it.trim() }?.firstOrNull { it.startsWith("member_id=") }
+        ?.substringAfter('=')?.toLongOrNull()?.takeIf { it > 0 }
+
 data class ProfileInfo(val uid: Long?, val nick: String?, val logoutUrl: String?)
 
 class ProfileViewModel : ViewModel() {
@@ -276,7 +282,7 @@ class ProfileViewModel : ViewModel() {
         viewModelScope.launch {
             state = runCatching {
                 val idx = Http.document("$BASE?act=idx")
-                val uid = Parsers.currentUserId(idx)
+                val uid = Parsers.currentUserId(idx) ?: memberIdFromCookie()
                 val nick = uid?.let { runCatching { Http.document("$BASE?showuser=$it").title().removeSuffix(" - 4PDA").trim() }.getOrNull() }
                 ProfileInfo(uid, nick, Parsers.logoutUrl(idx))
             }.fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
@@ -293,6 +299,21 @@ class ProfileViewModel : ViewModel() {
             cm.flush()
             android.webkit.WebStorage.getInstance().deleteAllData()
             done()
+        }
+    }
+}
+
+class ArticleViewModel(private val url: String) : ViewModel() {
+    var state by mutableStateOf<Load<app.anpda.data.Article>>(Load.Loading)
+        private set
+
+    init { load() }
+
+    fun load() {
+        state = Load.Loading
+        viewModelScope.launch {
+            state = runCatching { Parsers.article(Http.document(url)) ?: error("Could not read the article") }
+                .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
         }
     }
 }

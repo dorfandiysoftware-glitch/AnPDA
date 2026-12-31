@@ -8,6 +8,7 @@ val LocalLinkHandler = compositionLocalOf<(String) -> Unit> { {} }
 sealed interface LinkTarget {
     data class Topic(val id: Int, val st: Int?, val postId: Long?, val view: String?) : LinkTarget
     data class Forum(val id: Int) : LinkTarget
+    data class Article(val url: String) : LinkTarget
     data class Web(val url: String) : LinkTarget
     data class External(val url: String) : LinkTarget
 }
@@ -21,6 +22,7 @@ object LinkRouter {
         val host = Regex("^https?://([^/?#:]+)", RegexOption.IGNORE_CASE).find(u)?.groupValues?.get(1)?.lowercase()
         if (host == null || !(host == "4pda.to" || host.endsWith(".4pda.to"))) return LinkTarget.External(u)
         if (!u.startsWith("https://")) return LinkTarget.Web(u.replaceFirst("http://", "https://"))
+        if (Regex("^https://[^/]*4pda\\.to/\\d{4}/\\d{2}/\\d{2}/\\d+/").containsMatchIn(u)) return LinkTarget.Article(u.substringBefore('#').substringBefore('?'))
         val topic = param(u, "showtopic")?.toIntOrNull()
         if (topic != null) {
             val st = param(u, "st")?.toIntOrNull()

@@ -231,7 +231,7 @@ private fun rememberAnnotated(spans: List<Span>): AnnotatedString {
 @Composable
 private fun PostImage(b: Block.Image) {
     val ctx = LocalContext.current
-    val loader = remember { ImageLoader.Builder(ctx).okHttpClient(app.anpda.data.Http.client).build() }
+    val loader = rememberImageLoader()
     val uri = LocalUriHandler.current
     AsyncImage(
         model = b.url,

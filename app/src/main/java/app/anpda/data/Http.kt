@@ -47,13 +47,35 @@ object Http {
 
     private const val UA = "Mozilla/5.0 (Linux; Android 14) AnPDA/0.2"
 
+    private val settings by lazy { LocalStore(app.anpda.AnPdaApp.instance) }
+    val cache by lazy { OfflineCache(app.anpda.AnPdaApp.instance) }
+
+    /** Only public reading pages are stored; messages, account and sign-in pages never are. */
+    private fun cacheable(url: String): Boolean =
+        "showtopic=" in url || "showforum=" in url || "act=idx" in url || url == "https://4pda.to/" ||
+            Regex("^https://4pda\\.to/(page/\\d+/|\\d{4}/\\d{2}/\\d{2}/\\d+/)").containsMatchIn(url)
+
+    private fun parse(bytes: ByteArray, charset: String, url: String): Document = Jsoup.parse(bytes.inputStream(), charset, url)
+
+    /** Fetches a page. Offline mode reads only saved copies; otherwise a failed request falls back to a saved copy. */
     suspend fun document(url: String): Document = withContext(Dispatchers.IO) {
-        val req = Request.Builder().url(url).header("User-Agent", UA).build()
-        client.newCall(req).execute().use { resp: Response ->
-            if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
-            val bytes = resp.body?.bytes() ?: throw IOException("Empty body")
-            val cs = resp.body?.contentType()?.charset() ?: Charset.forName("windows-1251")
-            Jsoup.parse(bytes.inputStream(), cs.name(), resp.request.url.toString())
+        if (settings.offlineMode) {
+            val hit = cache.get(url) ?: throw IOException("Offline mode: this page is not saved")
+            return@withContext parse(hit.first, hit.second, url)
+        }
+        try {
+            val req = Request.Builder().url(url).header("User-Agent", UA).build()
+            client.newCall(req).execute().use { resp: Response ->
+                if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
+                val bytes = resp.body?.bytes() ?: throw IOException("Empty body")
+                val cs = resp.body?.contentType()?.charset() ?: Charset.forName("windows-1251")
+                val doc = parse(bytes, cs.name(), resp.request.url.toString())
+                if (settings.saveOffline && cacheable(url)) cache.put(url, doc.title(), bytes, cs.name())
+                doc
+            }
+        } catch (e: IOException) {
+            val hit = cache.get(url) ?: throw e
+            parse(hit.first, hit.second, url)
         }
     }
 

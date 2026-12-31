@@ -190,4 +190,48 @@ object Parsers {
 
     fun logoutUrl(doc: Document): String? =
         doc.selectFirst("a[title=Выход]")?.let { it.absUrl("href").ifEmpty { it.attr("href") } }?.ifEmpty { null }
+
+    /** A news article page (4pda.to/YYYY/MM/DD/ID/...): text blocks and the flattened comment tree. */
+    fun article(doc: Document): Article? {
+        val art = doc.selectFirst("div.article") ?: return null
+        val header = art.selectFirst("> .article-header")
+        val title = header?.selectFirst("h1")?.text()?.trim().orEmpty().ifEmpty { doc.title().removeSuffix(" - 4PDA") }
+        val wrapper = Element("div")
+        var after = false
+        for (c in art.children()) {
+            if (c.hasClass("article-header")) { after = true; continue }
+            if (!after || c.hasClass("article-footer")) continue
+            wrapper.appendChild(c.clone())
+        }
+        val comments = mutableListOf<NewsComment>()
+        fun walk(ul: Element, level: Int) {
+            for (li in ul.select("> li")) {
+                val box = li.selectFirst("> div[id^=comment-]")
+                if (box != null) {
+                    val id = box.id().removePrefix("comment-").toLongOrNull()
+                    val content = box.selectFirst("> .content")
+                    if (id != null && content != null) comments += NewsComment(
+                        id = id,
+                        level = level,
+                        author = box.selectFirst("a.nickname")?.text()?.trim().orEmpty(),
+                        date = box.selectFirst("a.date")?.text()?.trim().orEmpty(),
+                        karma = box.selectFirst(".karma .num")?.text()?.trim()?.ifEmpty { null },
+                        avatar = box.selectFirst("a.comment-avatar img")?.let { it.absUrl("src").ifEmpty { null } },
+                        body = BodyParser.parse(content),
+                    )
+                }
+                li.select("> ul.comment-list").forEach { walk(it, level + 1) }
+            }
+        }
+        doc.selectFirst("ul.comment-list")?.let { walk(it, 0) }
+        return Article(
+            title = title,
+            date = header?.selectFirst("time.article-meta-time")?.text()?.trim().orEmpty(),
+            commentCount = header?.selectFirst(".article-meta-comment")?.text()?.trim()?.ifEmpty { null },
+            lead = header?.selectFirst(".article-anons p")?.text()?.trim().orEmpty(),
+            body = BodyParser.parse(wrapper),
+            source = art.selectFirst("> .article-footer")?.text()?.trim()?.ifEmpty { null },
+            comments = comments,
+        )
+    }
 }

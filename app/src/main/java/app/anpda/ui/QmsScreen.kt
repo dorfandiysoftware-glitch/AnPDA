@@ -20,6 +20,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,8 +37,9 @@ import coil.compose.AsyncImage
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QmsScreen(onBack: (() -> Unit)?, onOpenContact: (Long, String) -> Unit, onOpenWeb: (String) -> Unit, vm: QmsViewModel = viewModel()) {
+    LaunchedEffect(Unit) { vm.load() }
     val ctx = LocalContext.current
-    val loader = remember { ImageLoader.Builder(ctx).okHttpClient(app.anpda.data.Http.client).build() }
+    val loader = rememberImageLoader()
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },

@@ -57,14 +57,14 @@ import coil.compose.AsyncImage
 @Composable
 fun rememberImageLoader(): ImageLoader {
     val ctx = LocalContext.current
-    return remember { ImageLoader.Builder(ctx).okHttpClient(Http.client).build() }
+    return remember { ImageLoader.Builder(ctx).okHttpClient(Http.client).respectCacheHeaders(false).build() }
 }
 
 // ---------- News ----------
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewsScreen(onOpenWeb: (String) -> Unit, vm: NewsViewModel = viewModel()) {
+fun NewsScreen(onOpenArticle: (String) -> Unit, onOpenWeb: (String) -> Unit, vm: NewsViewModel = viewModel()) {
     val loader = rememberImageLoader()
     val listState = rememberLazyListState()
     Column(Modifier.fillMaxSize()) {
@@ -82,7 +82,7 @@ fun NewsScreen(onOpenWeb: (String) -> Unit, vm: NewsViewModel = viewModel()) {
                 LazyColumn(Modifier.fillMaxSize(), state = listState, verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp)) {
                     items(vm.items, key = { it.url }) { n ->
                         Card(
-                            Modifier.fillMaxWidth().clickable { onOpenWeb(n.url) },
+                            Modifier.fillMaxWidth().clickable { onOpenArticle(n.url) },
                             shape = RoundedCornerShape(24.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                         ) {
@@ -119,6 +119,7 @@ fun NewsScreen(onOpenWeb: (String) -> Unit, vm: NewsViewModel = viewModel()) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoritesScreen(onOpenTopic: (Int) -> Unit, onOpenWeb: (String) -> Unit, vm: FavoritesViewModel = viewModel()) {
+    LaunchedEffect(Unit) { vm.load() }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(stringResource(R.string.tab_saved)) },
