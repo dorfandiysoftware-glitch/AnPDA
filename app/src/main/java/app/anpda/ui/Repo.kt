@@ -66,7 +66,7 @@ class TopicViewModel(private val topicId: Int, private val startOffset: Int?, pr
         }
         postRedirectDone = true
         job = viewModelScope.launch {
-            state = runCatching { Parsers.topic(Http.document(url), topicId) }
+            state = runCatching { Parsers.topic(Http.document(url), topicId).also { if (it.posts.isEmpty()) error("No posts found on this page") } }
                 .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
         }
     }
@@ -376,6 +376,21 @@ class LoginViewModel : ViewModel() {
             }.getOrDefault(false)
             busy = false
             if (ok) done() else { failed = true; reload() }
+        }
+    }
+}
+
+class UserViewModel(private val id: Long) : ViewModel() {
+    var state by mutableStateOf<Load<app.anpda.data.UserProfile>>(Load.Loading)
+        private set
+
+    init { load() }
+
+    fun load() {
+        state = Load.Loading
+        viewModelScope.launch {
+            state = runCatching { Parsers.userProfile(Http.document("$BASE?showuser=$id")) ?: error("Profile not found") }
+                .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
         }
     }
 }

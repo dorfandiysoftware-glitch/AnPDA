@@ -95,5 +95,9 @@ fun ErrorBox(message: String, onRetry: () -> Unit) {
     ) {
         Text(message, style = MaterialTheme.typography.bodyMedium)
         Button(onClick = onRetry, modifier = Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.retry)) }
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        if (app.anpda.data.Http.lastDoc != null) androidx.compose.material3.TextButton(onClick = {
+            app.anpda.data.Http.lastDoc?.let { d -> app.anpda.web.Export.share(ctx, d.location(), d.outerHtml(), ctx.getString(R.string.share_sample)) }
+        }) { Text(stringResource(R.string.share_sample)) }
     }
 }

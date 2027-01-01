@@ -170,7 +170,31 @@ private fun DetailView(d: app.anpda.data.DevDetail, loader: coil.ImageLoader, on
             }
         } else {
             val cur = d.tabs.firstOrNull { it.id == tab }
-            if (cur == null || cur.items.isEmpty()) item {
+            val rv = cur?.reviews
+            if (rv != null) {
+                item {
+                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(listOf(rv.score, rv.verdict).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.titleLarge)
+                            Text(rv.total, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                items(rv.items, key = { it.date + it.author + it.text.hashCode() }) { r ->
+                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(r.author, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).then(if (r.authorUrl != null) Modifier.clickable { onOpen(r.authorUrl) } else Modifier))
+                                if (r.score.isNotEmpty()) Text("★ ${r.score}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 8.dp))
+                                Text(r.date, style = MaterialTheme.typography.labelSmall)
+                            }
+                            if (r.text.isNotEmpty()) Text(r.text, style = MaterialTheme.typography.bodyMedium)
+                            Text(r.ratings.joinToString(" · ") { (k, v) -> "$k: $v" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (r.likes.isNotEmpty() || r.dislikes.isNotEmpty()) Text("👍 ${r.likes}  👎 ${r.dislikes}", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            } else if (cur == null || cur.items.isEmpty()) item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.devdb_tab_site), style = MaterialTheme.typography.bodyMedium)
                     TextButton(onClick = { runCatching { uri.openUri("$pageUrl#$tab") } }) { Text(stringResource(R.string.open_web)) }

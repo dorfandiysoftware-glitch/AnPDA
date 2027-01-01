@@ -149,5 +149,11 @@ data class DevPage(
 data class LoginForm(val hidden: Map<String, String>, val captchaUrl: String?)
 data class DevSpecGroup(val title: String, val rows: List<Pair<String, String>>)
 data class DevLink(val title: String, val url: String, val date: String, val desc: String)
-data class DevTab(val id: String, val label: String, val items: List<DevLink>)
+data class DevTab(val id: String, val label: String, val items: List<DevLink>, val reviews: DevReviews? = null)
 data class DevDetail(val brand: String, val model: String, val images: List<String>, val groups: List<DevSpecGroup>, val tabs: List<DevTab>)
+
+data class DevReview(val author: String, val authorUrl: String?, val date: String, val score: String, val text: String, val likes: String, val dislikes: String, val ratings: List<Pair<String, String>>)
+data class DevReviews(val score: String, val verdict: String, val total: String, val items: List<DevReview>)
+data class UserRow(val label: String, val value: String, val url: String?)
+data class UserSection(val title: String, val rows: List<UserRow>)
+data class UserProfile(val name: String, val avatar: String?, val group: String, val sections: List<UserSection>)

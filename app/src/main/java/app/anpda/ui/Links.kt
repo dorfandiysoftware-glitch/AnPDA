@@ -10,6 +10,7 @@ sealed interface LinkTarget {
     data class Forum(val id: Int) : LinkTarget
     data class Article(val url: String) : LinkTarget
     data class DevDb(val url: String) : LinkTarget
+    data class User(val id: Long) : LinkTarget
     data class Web(val url: String) : LinkTarget
     data class External(val url: String) : LinkTarget
 }
@@ -40,6 +41,7 @@ object LinkRouter {
             param(u, "pid")?.toLongOrNull()?.let { return LinkTarget.Topic(0, null, it, null) }
         }
         param(u, "showforum")?.toIntOrNull()?.let { return LinkTarget.Forum(it) }
+        if (param(u, "act") == null && param(u, "action") == null) param(u, "showuser")?.toLongOrNull()?.let { return LinkTarget.User(it) }
         return LinkTarget.Web(u)
     }
 }

@@ -241,4 +241,32 @@ class ParsersTest {
         assertEquals(listOf("Year" to "2030"), d.groups.single().rows)
         assertEquals("https://4pda.to/forum/index.php?showtopic=5", d.tabs.single().items.single().url)
     }
+
+    @Test fun devdbReviewsAndPublicationTitles() {
+        val doc = org.jsoup.Jsoup.parse("""<div class="head"><h1 class="product-name"><a class="brand" href="/devdb/phones/acme">Acme</a> Phone 1</h1></div>
+            <div id="specification"><div class="item-content"><div class="specifications-list"><h3 class="specifications-title">G</h3><dl class="specifications-row"><dt>A:</dt><dd>b</dd></dl></div></div></div>
+            <div class="tabset"><div id="reviews" class="tab"><ul class="article-list"><li><div class="title"><a class="article-img" href="/2030/01/01/1/"><img src="/s/x.jpg"></a><a href="/2030/01/01/1/">Invented review title</a></div><div class="frame"><div class="upd">01.01.30</div></div></li></ul></div>
+            <div id="comments" class="tab"><div class="item-rating"><div class="rating r5"><div class="num">9</div><div class="text">Great</div></div><div class="description">total: 1</div></div>
+            <ul class="reviews"><li><div class="rating r5"><span class="num">10</span></div><div class="frame" id="comment-7"><div class="heading"><div class="name"><a href="/forum/index.php?showuser=5">Anna</a></div><div class="date">02.02.30</div></div>
+            <div class="text-box"> Invented text </div><ul class="reviews-list"><li><div class="row"><div class="name">Screen</div></div><div class="line r5"><span></span><span>Great</span></div></li></ul>
+            <div class="profit"><a class="text-green">yes 3</a><a class="text-red">2 no</a></div></div></li></ul></div></div>""", "https://4pda.to/devdb/acme_phone_1")
+        val tabs = Parsers.devdb(doc)!!.detail!!.tabs
+        assertEquals("Invented review title", tabs.first { it.id == "reviews" }.items.single().title)
+        val rv = tabs.first { it.id == "comments" }.reviews!!
+        assertEquals("9", rv.score)
+        val r = rv.items.single()
+        assertEquals("Anna", r.author); assertEquals("10", r.score); assertEquals("Invented text", r.text)
+        assertEquals("3", r.likes); assertEquals("2", r.dislikes); assertEquals(listOf("Screen" to "Great"), r.ratings)
+    }
+
+    @Test fun userProfile() {
+        val doc = org.jsoup.Jsoup.parse("""<ul><li><div class="user-box"><div class="photo"><img src="/s/a.jpg"></div><h1>Invented</h1><h2><span>Member</span></h2></div>
+            <ul class="info-list"><li><span class="title">Registered:</span><div class="area">01.01.30</div></li></ul></li>
+            <li><div class="heading"><h2>Stats</h2></div><div class="statistic-box"><div class="col"><h3>Forum:</h3><ul class="info-list"><li><span class="title">Posts:</span><div class="area"><a href="/forum/index.php?act=search&amp;username=x">5</a></div></li></ul></div></div></li>
+            <li><div class="heading"><h2>Notes</h2></div></li></ul>""", "https://4pda.to/forum/index.php?showuser=9")
+        val u = Parsers.userProfile(doc)!!
+        assertEquals("Invented", u.name); assertEquals("Member", u.group)
+        assertEquals("Registered:", u.sections[0].rows[0].label)
+        assertEquals("Forum · Posts:", u.sections[1].rows[0].label)
+    }
 }

@@ -39,6 +39,7 @@ import app.anpda.data.LocalStore
 import app.anpda.ui.AnPdaTheme
 import app.anpda.ui.ArticleScreen
 import app.anpda.ui.DevDbScreen
+import app.anpda.ui.UserScreen
 import app.anpda.ui.DownloadsScreen
 import app.anpda.ui.LoginScreen
 import app.anpda.ui.OfflineScreen
@@ -82,6 +83,7 @@ sealed interface Screen {
     data class Article(val url: String) : Screen
     data object Offline : Screen
     data object Login : Screen
+    data class User(val id: Long) : Screen
     data object Downloads : Screen
     data class DevDb(val url: String) : Screen
     data class Web(val url: String) : Screen
@@ -113,6 +115,7 @@ class MainActivity : ComponentActivity() {
                         is LinkTarget.Topic -> stack += Screen.Topic(t.id, t.st, t.postId, t.view)
                         is LinkTarget.Forum -> stack += Screen.Forum(t.id)
                         is LinkTarget.Article -> stack += Screen.Article(t.url)
+                        is LinkTarget.User -> stack += Screen.User(t.id)
                         is LinkTarget.DevDb -> stack += Screen.DevDb(t.url)
                         is LinkTarget.Web -> stack += Screen.Web(t.url)
                         is LinkTarget.External -> { if (t.url.startsWith("http")) runCatching { uriHandler.openUri(t.url) } }
@@ -207,6 +210,7 @@ class MainActivity : ComponentActivity() {
                                     onBack = pop,
                                 )
                                 Screen.Downloads -> DownloadsScreen(onBack = pop)
+                                is Screen.User -> UserScreen(id = top.id, onBack = pop, onOpen = route)
                                 Screen.Login -> LoginScreen(onBack = pop, onSignedIn = { pop() })
                                 is Screen.DevDb -> DevDbScreen(url = top.url, onBack = pop, onOpen = route)
                                 is Screen.Article -> ArticleScreen(url = top.url, onBack = pop, onOpenWeb = web)

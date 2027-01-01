@@ -55,7 +55,10 @@ object Http {
         "showtopic=" in url || "showforum=" in url || "act=idx" in url || "4pda.to/devdb" in url || url == "https://4pda.to/" ||
             Regex("^https://4pda\\.to/(page/\\d+/|\\d{4}/\\d{2}/\\d{2}/\\d+/)").containsMatchIn(url)
 
-    private fun parse(bytes: ByteArray, charset: String, url: String): Document = Jsoup.parse(bytes.inputStream(), charset, url)
+    /** The page most recently received, kept only in memory so a failed screen can offer a sanitized sample. */
+    @Volatile var lastDoc: Document? = null
+
+    private fun parse(bytes: ByteArray, charset: String, url: String): Document = Jsoup.parse(bytes.inputStream(), charset, url).also { lastDoc = it }
 
     /** Fetches a page. Offline mode reads only saved copies; otherwise a failed request falls back to a saved copy. */
     suspend fun document(url: String): Document = withContext(Dispatchers.IO) {

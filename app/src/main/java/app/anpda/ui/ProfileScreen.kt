@@ -88,7 +88,7 @@ fun ProfileScreen(
                 if (uid != null) item {
                     Group {
                         MenuRow(Icons.Filled.Edit, R.string.profile_edit) { onOpenWeb("$F?act=usercp") }
-                        MenuRow(Icons.Filled.AccountCircle, R.string.profile_view) { onOpenWeb("$F?showuser=$uid") }
+                        MenuRow(Icons.Filled.AccountCircle, R.string.profile_view) { onOpenLink("$F?showuser=$uid") }
                     }
                 }
                 item {

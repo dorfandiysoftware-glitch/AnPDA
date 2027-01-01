@@ -306,10 +306,10 @@ object Parsers {
         val tabs = tabIds.map { id ->
             val label = labels[id] ?: defaults[id] ?: id
             val items = doc.select("#$id ul.article-list > li").mapNotNull { li ->
-                val a = li.selectFirst(".title a[href]") ?: return@mapNotNull null
+                val a = li.select(".title a[href]").firstOrNull { it.text().isNotBlank() } ?: return@mapNotNull null
                 DevLink(a.text().trim(), a.absUrl("href"), li.selectFirst(".upd")?.text().orEmpty(), li.selectFirst(".description")?.text().orEmpty())
             }
-            DevTab(id, label, items)
+            DevTab(id, label, items, if (id == "comments") devReviews(doc) else null)
         }
         return DevDetail(brand, model, full.values.toList(), groups, tabs)
     }
@@ -319,5 +319,70 @@ object Parsers {
         val f = doc.selectFirst("form#auth") ?: return null
         val hidden = f.select("input[type=hidden][name]").associate { it.attr("name") to it.attr("value") }
         return LoginForm(hidden, f.selectFirst("img[data-captcha]")?.absUrl("src")?.ifEmpty { null })
+    }
+
+    private fun devReviews(doc: Document): DevReviews? {
+        val box = doc.selectFirst("#comments") ?: return null
+        val items = box.select("ul.reviews > li").mapNotNull { li ->
+            val frame = li.selectFirst(".frame[id^=comment-]") ?: return@mapNotNull null
+            val name = frame.selectFirst(".heading .name a")
+            DevReview(
+                author = name?.text()?.trim() ?: frame.selectFirst(".heading .name")?.text()?.trim().orEmpty(),
+                authorUrl = name?.absUrl("href")?.ifEmpty { null },
+                date = frame.selectFirst(".heading .date")?.text()?.trim().orEmpty(),
+                score = li.selectFirst(".rating .num")?.text()?.trim().orEmpty(),
+                text = frame.selectFirst(".text-box")?.text()?.trim().orEmpty(),
+                likes = frame.selectFirst(".profit a.text-green")?.text()?.filter { it.isDigit() }.orEmpty(),
+                dislikes = frame.selectFirst(".profit a.text-red")?.text()?.filter { it.isDigit() }.orEmpty(),
+                ratings = frame.select(".reviews-list > li").mapNotNull { r ->
+                    val n = r.selectFirst(".name")?.text()?.trim() ?: return@mapNotNull null
+                    n to (r.select(".line span").map { it.text().trim() }.firstOrNull { it.isNotEmpty() }.orEmpty())
+                },
+            )
+        }
+        val rating = box.selectFirst(".item-rating")
+        if (items.isEmpty() && rating == null) return null
+        return DevReviews(
+            score = rating?.selectFirst(".rating .num")?.text()?.trim().orEmpty(),
+            verdict = rating?.selectFirst(".rating .text")?.text()?.trim().orEmpty(),
+            total = rating?.selectFirst(".description")?.text()?.trim().orEmpty(),
+            items = items,
+        )
+    }
+
+    /** A forum user page (showuser=): avatar, name, group and the info sections shown on the page. */
+    fun userProfile(doc: Document): UserProfile? {
+        val box = doc.selectFirst(".user-box") ?: return null
+        val name = box.selectFirst("h1")?.text()?.trim() ?: return null
+        val top = box.parent()?.parent() ?: return null
+        val sections = mutableListOf<UserSection>()
+        fun rowsOf(root: Element, prefix: String = ""): List<UserRow> = root.select("ul.info-list > li").mapNotNull { li ->
+            val label = li.selectFirst("span.title")?.text()?.trim() ?: return@mapNotNull null
+            val area = li.selectFirst(".area")
+            val link = area?.selectFirst("a[href]")?.absUrl("href")?.takeIf { it.startsWith("http") && !it.endsWith("#") }
+            UserRow(prefix + label, area?.text()?.trim().orEmpty(), link)
+        }
+        for (li in top.children().filter { it.tagName() == "li" }) {
+            if (li.selectFirst(".user-box") != null) {
+                val rows = rowsOf(li).toMutableList()
+                li.selectFirst(".u-note")?.text()?.trim()?.takeIf { it.isNotEmpty() }?.let { rows += UserRow("", it, null) }
+                if (rows.isNotEmpty()) sections += UserSection("", rows)
+                continue
+            }
+            val title = li.selectFirst(".heading h2")?.text()?.trim() ?: continue
+            if (title == "Блокнот" || title.startsWith("Журнал")) continue
+            val rows = mutableListOf<UserRow>()
+            val cols = li.select(".statistic-box > .col")
+            if (cols.isNotEmpty()) cols.forEach { c -> rows += rowsOf(c, (c.selectFirst("h3")?.text()?.trim().orEmpty().removeSuffix(":") + " · ").removePrefix(" · ")) }
+            else rows += rowsOf(li.select("ul.info-list").firstOrNull { it.id().isEmpty() }?.parent() ?: li)
+            li.select("ul[id$=device-list] li a[href]").forEach { a -> rows += UserRow("", a.text().trim(), a.absUrl("href")) }
+            if (rows.isNotEmpty()) sections += UserSection(title, rows)
+        }
+        return UserProfile(
+            name = name,
+            avatar = box.selectFirst(".photo img")?.absUrl("src")?.ifEmpty { null },
+            group = box.selectFirst("h2")?.text()?.trim().orEmpty(),
+            sections = sections,
+        )
     }
 }
