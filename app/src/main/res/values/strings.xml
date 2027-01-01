@@ -67,4 +67,7 @@
     <string name="settings_save_offline_desc">Topics, forums and news are kept in the app\'s private storage</string>
     <string name="settings_offline_mode">Offline mode</string>
     <string name="settings_offline_mode_desc">Read only saved pages and do not use the network</string>
+    <string name="devdb_unsupported">This DevDB page type is not supported natively yet.</string>
+    <string name="devdb_actual">Current: %1$s</string>
+    <string name="devdb_all">All: %1$s</string>
 </resources>

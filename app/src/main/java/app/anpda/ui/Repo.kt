@@ -317,3 +317,18 @@ class ArticleViewModel(private val url: String) : ViewModel() {
         }
     }
 }
+
+class DevDbViewModel(private val url: String) : ViewModel() {
+    var state by mutableStateOf<Load<app.anpda.data.DevPage>>(Load.Loading)
+        private set
+
+    init { load() }
+
+    fun load() {
+        state = Load.Loading
+        viewModelScope.launch {
+            state = runCatching { Parsers.devdb(Http.document(url)) ?: error("unsupported") }
+                .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
+        }
+    }
+}

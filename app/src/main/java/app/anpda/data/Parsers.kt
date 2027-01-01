@@ -234,4 +234,48 @@ object Parsers {
             comments = comments,
         )
     }
+
+    /** DevDB: category list (/devdb/), brand list (/devdb/phones) or model list (/devdb/phones/google). Null when the page is none of these. */
+    fun devdb(doc: Document): DevPage? {
+        val cats = doc.select(".type-item-block").mapNotNull { b ->
+            val link = b.selectFirst("a:has(h2.type-title)") ?: return@mapNotNull null
+            val count = b.selectFirst(".type-count")?.ownText()?.trim().orEmpty()
+            DevCategory(
+                title = b.selectFirst("h2.type-title")!!.text().trim(),
+                subtitle = link.ownText().trim(),
+                count = count,
+                url = link.absUrl("href"),
+                image = b.selectFirst("img.title-img")?.absUrl("src")?.ifEmpty { null },
+            )
+        }
+        val brands = doc.select(".word-list a").map { a ->
+            val t = a.text().trim()
+            val m = Regex("^(.*?)\\s*\\((\\d+)\\)$").find(t)
+            DevBrand(m?.groupValues?.get(1) ?: t, m?.groupValues?.get(2).orEmpty(), a.absUrl("href"))
+        }
+        val devices = doc.select("#device-brand-items-list ul.items-list > li").mapNotNull { li ->
+            val a = li.selectFirst(".name a[href]") ?: return@mapNotNull null
+            DevDevice(
+                name = a.text().trim(),
+                url = a.absUrl("href"),
+                image = li.selectFirst("img")?.absUrl("src")?.ifEmpty { null },
+                specs = li.select("dl.specifications-row").mapNotNull { d ->
+                    val k = d.selectFirst("dt")?.text()?.trim()?.removeSuffix(":") ?: return@mapNotNull null
+                    k to d.selectFirst("dd")?.text().orEmpty().trim()
+                },
+            )
+        }
+        if (cats.isEmpty() && brands.isEmpty() && devices.isEmpty()) return null
+        val version = doc.select("div.head .version a")
+        return DevPage(
+            title = doc.selectFirst("h1.product-name")?.text()?.trim() ?: "DevDB",
+            crumbs = doc.select("div.head ul.breadcrumbs a").map { it.text().trim() to it.absUrl("href") },
+            categories = cats,
+            brands = brands,
+            devices = devices,
+            actual = version.getOrNull(0)?.text(),
+            total = version.getOrNull(1)?.text(),
+            allUrl = version.getOrNull(1)?.absUrl("href"),
+        )
+    }
 }

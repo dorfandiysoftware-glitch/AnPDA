@@ -130,3 +130,17 @@ data class Article(
 )
 
 data class OfflineEntry(val url: String, val title: String, val time: Long, val size: Long, val charset: String)
+
+data class DevCategory(val title: String, val subtitle: String, val count: String, val url: String, val image: String?)
+data class DevBrand(val name: String, val count: String, val url: String)
+data class DevDevice(val name: String, val url: String, val image: String?, val specs: List<Pair<String, String>>)
+data class DevPage(
+    val title: String,
+    val crumbs: List<Pair<String, String>>,
+    val categories: List<DevCategory>,
+    val brands: List<DevBrand>,
+    val devices: List<DevDevice>,
+    val actual: String?,
+    val total: String?,
+    val allUrl: String?,
+)

@@ -52,7 +52,7 @@ object Http {
 
     /** Only public reading pages are stored; messages, account and sign-in pages never are. */
     private fun cacheable(url: String): Boolean =
-        "showtopic=" in url || "showforum=" in url || "act=idx" in url || url == "https://4pda.to/" ||
+        "showtopic=" in url || "showforum=" in url || "act=idx" in url || "4pda.to/devdb" in url || url == "https://4pda.to/" ||
             Regex("^https://4pda\\.to/(page/\\d+/|\\d{4}/\\d{2}/\\d{2}/\\d+/)").containsMatchIn(url)
 
     private fun parse(bytes: ByteArray, charset: String, url: String): Document = Jsoup.parse(bytes.inputStream(), charset, url)

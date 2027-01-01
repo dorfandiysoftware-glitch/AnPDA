@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -102,7 +103,7 @@ private fun SwitchRow(title: Int, desc: Int?, checked: Boolean, onChange: (Boole
             Switch(
                 checked = checked,
                 onCheckedChange = onChange,
-                thumbContent = if (checked) ({ Icon(Icons.Filled.Check, null, Modifier.padding(2.dp)) }) else null,
+                thumbContent = if (checked) ({ Icon(Icons.Filled.Check, null, Modifier.size(SwitchDefaults.IconSize + 4.dp)) }) else null,
                 colors = SwitchDefaults.colors(),
             )
         },

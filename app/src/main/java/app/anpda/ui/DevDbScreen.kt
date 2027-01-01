@@ -1,0 +1,118 @@
+package app.anpda.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.anpda.R
+import app.anpda.data.DevDevice
+import coil.compose.AsyncImage
+
+/** Native DevDB browser: categories, brands and model lists. Single device pages are not parsed yet. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DevDbScreen(url: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
+    val vm: DevDbViewModel = viewModel(key = "d$url", factory = viewModelFactory { initializer { DevDbViewModel(url) } })
+    val loader = rememberImageLoader()
+    val uri = LocalUriHandler.current
+    val s = vm.state
+    Column(Modifier.fillMaxSize()) {
+        TopAppBar(
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
+            title = { Text((s as? Load.Data)?.value?.title ?: stringResource(R.string.profile_devdb), maxLines = 1) },
+            actions = { IconButton(onClick = { runCatching { uri.openUri(url) } }) { Icon(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.open_web)) } },
+        )
+        when (s) {
+            Load.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
+            is Load.Error -> if (s.message == "unsupported") Column(Modifier.fillMaxSize().padding(24.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+                Text(stringResource(R.string.devdb_unsupported), style = MaterialTheme.typography.bodyLarge)
+                TextButton(onClick = { runCatching { uri.openUri(url) } }) { Text(stringResource(R.string.open_web)) }
+            } else ErrorBox(s.message, vm::load)
+            is Load.Data -> {
+                val p = s.value
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (p.actual != null && p.total != null) item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            p.crumbs.lastOrNull()
+                            TextButton(onClick = { onOpen(url.substringBefore('?').trimEnd('/')) }) { Text(stringResource(R.string.devdb_actual, p.actual)) }
+                            p.allUrl?.let { all -> TextButton(onClick = { onOpen(all) }) { Text(stringResource(R.string.devdb_all, p.total)) } }
+                        }
+                    }
+                    items(p.categories, key = { it.url }) { c ->
+                        Tile(onClick = { onOpen(c.url) }) {
+                            ListItem(
+                                headlineContent = { Text(c.title) },
+                                supportingContent = { Text(listOf(c.subtitle, c.count).filter { it.isNotBlank() }.joinToString(" · ")) },
+                                leadingContent = { c.image?.let { AsyncImage(it, null, imageLoader = loader, modifier = Modifier.size(48.dp), contentScale = ContentScale.Fit) } },
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            )
+                        }
+                    }
+                    items(p.brands, key = { it.url }) { b ->
+                        Tile(onClick = { onOpen(b.url) }) {
+                            ListItem(
+                                headlineContent = { Text(b.name) },
+                                trailingContent = { Text(b.count, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            )
+                        }
+                    }
+                    items(p.devices, key = { it.url }) { d -> DeviceCard(d, loader) { onOpen(d.url) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tile(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Surface(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) { content() }
+}
+
+@Composable
+private fun DeviceCard(d: DevDevice, loader: coil.ImageLoader, onClick: () -> Unit) {
+    Tile(onClick) {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            d.image?.let { AsyncImage(it, d.name, imageLoader = loader, modifier = Modifier.size(84.dp), contentScale = ContentScale.Fit) }
+            Column(Modifier.weight(1f)) {
+                Text(d.name, style = MaterialTheme.typography.titleMedium)
+                d.specs.forEach { (k, v) ->
+                    Text("$k: $v", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}

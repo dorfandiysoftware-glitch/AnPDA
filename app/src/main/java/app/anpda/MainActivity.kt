@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.anpda.data.LocalStore
 import app.anpda.ui.AnPdaTheme
 import app.anpda.ui.ArticleScreen
+import app.anpda.ui.DevDbScreen
 import app.anpda.ui.OfflineScreen
 import app.anpda.ui.BookmarksScreen
 import app.anpda.ui.BrowserScreen
@@ -78,6 +79,7 @@ sealed interface Screen {
     data object Search : Screen
     data class Article(val url: String) : Screen
     data object Offline : Screen
+    data class DevDb(val url: String) : Screen
     data class Web(val url: String) : Screen
 }
 
@@ -107,6 +109,7 @@ class MainActivity : ComponentActivity() {
                         is LinkTarget.Topic -> stack += Screen.Topic(t.id, t.st, t.postId, t.view)
                         is LinkTarget.Forum -> stack += Screen.Forum(t.id)
                         is LinkTarget.Article -> stack += Screen.Article(t.url)
+                        is LinkTarget.DevDb -> stack += Screen.DevDb(t.url)
                         is LinkTarget.Web -> stack += Screen.Web(t.url)
                         is LinkTarget.External -> { if (t.url.startsWith("http")) runCatching { uriHandler.openUri(t.url) } }
                     }
@@ -152,6 +155,7 @@ class MainActivity : ComponentActivity() {
                                                 onOpenSettings = { stack += Screen.Settings },
                                         onOpenOffline = { stack += Screen.Offline },
                                         onOpenWeb = web,
+                                        onOpenLink = route,
                                     )
                                 }
                                 Screen.Forums -> ForumsScreen(
@@ -196,6 +200,7 @@ class MainActivity : ComponentActivity() {
                                     onDynamic = { dynamic = it; store.dynamicColor = it },
                                     onBack = pop,
                                 )
+                                is Screen.DevDb -> DevDbScreen(url = top.url, onBack = pop, onOpen = route)
                                 is Screen.Article -> ArticleScreen(url = top.url, onBack = pop, onOpenWeb = web)
                                 Screen.Offline -> OfflineScreen(onBack = pop, onOpenLink = route)
                                 is Screen.Web -> BrowserScreen(top.url, onClose = pop)

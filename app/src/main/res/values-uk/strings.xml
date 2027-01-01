@@ -67,4 +67,7 @@
     <string name="settings_save_offline_desc">Теми, розділи й новини лишаються в приватному сховищі застосунку</string>
     <string name="settings_offline_mode">Офлайн-режим</string>
     <string name="settings_offline_mode_desc">Читати лише збережені сторінки, без мережі</string>
+    <string name="devdb_unsupported">Цей тип сторінок DevDB ще не підтримується нативно.</string>
+    <string name="devdb_actual">Актуальні: %1$s</string>
+    <string name="devdb_all">Усі: %1$s</string>
 </resources>
