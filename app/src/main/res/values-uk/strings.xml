@@ -92,4 +92,5 @@
     <string name="save">Зберегти</string>
     <string name="saved_ok">Збережено</string>
     <string name="attach_empty">Прикріплених файлів немає.</string>
+    <string name="settings_save_failed">Не вдалося зберегти. Спробуй ще раз.</string>
 </resources>

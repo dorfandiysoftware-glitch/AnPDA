@@ -85,7 +85,7 @@ fun ForumSettingsScreen(onBack: () -> Unit, vm: ForumSettingsViewModel = viewMod
                         }
                     }
                     Button(onClick = vm::save, enabled = !vm.saving, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save)) }
-                    vm.result?.let { ok -> Text(stringResource(if (ok) R.string.saved_ok else R.string.save_failed), color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
+                    vm.result?.let { ok -> Text(stringResource(if (ok) R.string.saved_ok else R.string.settings_save_failed), color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
                 }
             }
         }
