@@ -60,6 +60,7 @@ fun ProfileScreen(
     onOpenActivity: (Long) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenOffline: () -> Unit,
+    onOpenDownloads: () -> Unit,
     onOpenWeb: (String) -> Unit,
     onOpenLink: (String) -> Unit,
     onSignIn: () -> Unit,
@@ -106,6 +107,7 @@ fun ProfileScreen(
                 item {
                     Group {
                         MenuRow(Icons.Filled.History, R.string.profile_history, onOpenHistory)
+                        MenuRow(Icons.Filled.Download, R.string.profile_downloads, onOpenDownloads)
                         MenuRow(Icons.Filled.CloudOff, R.string.profile_offline, onOpenOffline)
                         MenuRow(Icons.Filled.PhoneAndroid, R.string.profile_devdb) { onOpenLink("https://4pda.to/devdb/") }
                     }

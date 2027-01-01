@@ -148,4 +148,6 @@ data class DevPage(
 
 data class LoginForm(val hidden: Map<String, String>, val captchaUrl: String?)
 data class DevSpecGroup(val title: String, val rows: List<Pair<String, String>>)
-data class DevDetail(val brand: String, val model: String, val images: List<String>, val groups: List<DevSpecGroup>, val topics: List<Pair<String, String>>)
+data class DevLink(val title: String, val url: String, val date: String, val desc: String)
+data class DevTab(val id: String, val label: String, val items: List<DevLink>)
+data class DevDetail(val brand: String, val model: String, val images: List<String>, val groups: List<DevSpecGroup>, val tabs: List<DevTab>)

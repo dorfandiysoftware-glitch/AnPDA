@@ -234,10 +234,11 @@ class ParsersTest {
         val dev = org.jsoup.Jsoup.parse("""<div class="head"><h1 class="product-name"><a class="brand" href="/devdb/phones/acme">Acme</a> Phone 1</h1></div>
             <div id="specification"><div class="item-content"><div class="specifications-list"><h3 class="specifications-title">General</h3>
             <dl class="specifications-row"><dt>Year:</dt><dd>2030</dd></dl></div></div></div>
-            <div id="discussions"><a href="/forum/index.php?showtopic=5">Acme Phone 1 - Talk</a></div>""", "https://4pda.to/devdb/acme_phone_1")
+            <ul class="tab-control"><li data-tab="specification">Spec</li><li data-tab="discussions">Talks 1</li></ul>
+            <div id="discussions"><ul class="article-list"><li><div class="title"><a href="/forum/index.php?showtopic=5">Acme Phone 1 - Talk</a></div><div class="upd">01.01.30</div></li></ul></div>""", "https://4pda.to/devdb/acme_phone_1")
         val d = Parsers.devdb(dev)!!.detail!!
         assertEquals("Acme", d.brand); assertEquals("Phone 1", d.model)
         assertEquals(listOf("Year" to "2030"), d.groups.single().rows)
-        assertEquals("https://4pda.to/forum/index.php?showtopic=5", d.topics.single().second)
+        assertEquals("https://4pda.to/forum/index.php?showtopic=5", d.tabs.single().items.single().url)
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -66,7 +67,7 @@ fun LoginScreen(onBack: () -> Unit, onSignedIn: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
                 vm.captcha?.let {
-                    Image(it.asImageBitmap(), null, Modifier.fillMaxWidth())
+                    Image(it.asImageBitmap(), null, Modifier.fillMaxWidth().aspectRatio(2.4f), contentScale = androidx.compose.ui.layout.ContentScale.FillWidth, filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
                     OutlinedTextField(
                         answer, { answer = it.filter(Char::isDigit).take(4) }, Modifier.fillMaxWidth(), singleLine = true,
                         label = { Text(stringResource(R.string.login_captcha)) },

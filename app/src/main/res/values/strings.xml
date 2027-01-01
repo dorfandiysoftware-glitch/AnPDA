@@ -79,4 +79,11 @@
     <string name="login_submit">Sign in</string>
     <string name="login_failed">Sign-in failed. Check the data and the captcha.</string>
     <string name="devdb_topics">Discussions</string>
+    <string name="devdb_specs">Specifications</string>
+    <string name="devdb_tab_site">This section is not shown in the app yet.</string>
+    <string name="profile_downloads">Downloads</string>
+    <string name="downloads_empty">No downloads yet. Tap an attached file in a post to download it.</string>
+    <string name="download_cancelled">Cancelled</string>
+    <string name="download_open">Open</string>
+    <string name="download_started">Download started</string>
 </resources>

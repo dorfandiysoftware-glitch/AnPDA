@@ -244,11 +244,11 @@ private fun PostImage(b: Block.Image) {
 
 @Composable
 private fun FileChip(b: Block.File) {
-    val uri = LocalUriHandler.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.clickable { runCatching { uri.openUri(b.url) } },
+        modifier = Modifier.clickable { app.anpda.data.Downloads.enqueue(b.url, b.name); android.widget.Toast.makeText(ctx, ctx.getString(R.string.download_started), android.widget.Toast.LENGTH_SHORT).show() },
     ) {
         Text("⬇ ${b.name}", modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
     }

@@ -63,7 +63,7 @@ fun DevDbScreen(url: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
             } else ErrorBox(s.message, vm::load)
             is Load.Data -> {
                 val p = s.value
-                p.detail?.let { DetailView(it, loader, onOpen); return@Column }
+                p.detail?.let { DetailView(it, loader, onOpen, url); return@Column }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (p.actual != null && p.total != null) item {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -118,31 +118,60 @@ private fun DeviceCard(d: DevDevice, loader: coil.ImageLoader, onClick: () -> Un
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun DetailView(d: app.anpda.data.DevDetail, loader: coil.ImageLoader, onOpen: (String) -> Unit) {
+private fun DetailView(d: app.anpda.data.DevDetail, loader: coil.ImageLoader, onOpen: (String) -> Unit, pageUrl: String) {
+    val uri = LocalUriHandler.current
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("specification") }
+    val tabs = listOf("specification" to stringResource(R.string.devdb_specs)) + d.tabs.map { it.id to it.label }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(listOf(d.brand, d.model).filter { it.isNotBlank() }.joinToString(" "), style = MaterialTheme.typography.headlineSmall)
-                d.images.firstOrNull()?.let { AsyncImage(it, null, imageLoader = loader, modifier = Modifier.fillMaxWidth().size(220.dp), contentScale = ContentScale.Fit) }
+                if (d.images.isNotEmpty()) {
+                    val pager = androidx.compose.foundation.pager.rememberPagerState { d.images.size }
+                    androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxWidth().size(300.dp)) { i ->
+                        AsyncImage(d.images[i], null, imageLoader = loader, modifier = Modifier.fillMaxWidth().size(300.dp), contentScale = ContentScale.Fit)
+                    }
+                    if (d.images.size > 1) Text("${pager.currentPage + 1} / ${d.images.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally))
+                }
             }
         }
-        items(d.groups, key = { it.title }) { g ->
-            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(g.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    g.rows.forEach { (k, v) ->
-                        Column {
-                            Text(k, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(v, style = MaterialTheme.typography.bodyMedium)
+        item {
+            androidx.compose.material3.SecondaryScrollableTabRow(selectedTabIndex = tabs.indexOfFirst { it.first == tab }.coerceAtLeast(0), edgePadding = 0.dp) {
+                tabs.forEach { (id, label) -> androidx.compose.material3.Tab(selected = tab == id, onClick = { tab = id }, text = { Text(label, maxLines = 1) }) }
+            }
+        }
+        if (tab == "specification") {
+            items(d.groups, key = { it.title }) { g ->
+                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(g.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        g.rows.forEach { (k, v) ->
+                            Column {
+                                Text(k, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(v, style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
                 }
             }
-        }
-        if (d.topics.isNotEmpty()) {
-            item { Text(stringResource(R.string.devdb_topics), style = MaterialTheme.typography.titleMedium) }
-            items(d.topics, key = { it.second }) { (t, u) -> Tile({ onOpen(u) }) { ListItem(headlineContent = { Text(t) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent)) } }
+        } else {
+            val cur = d.tabs.firstOrNull { it.id == tab }
+            if (cur == null || cur.items.isEmpty()) item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.devdb_tab_site), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { runCatching { uri.openUri("$pageUrl#$tab") } }) { Text(stringResource(R.string.open_web)) }
+                }
+            } else items(cur.items, key = { it.url }) { l ->
+                Tile({ onOpen(l.url) }) {
+                    ListItem(
+                        headlineContent = { Text(l.title) },
+                        supportingContent = { Text(listOf(l.date, l.desc).filter { it.isNotBlank() }.joinToString(" · ")) },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                }
+            }
         }
     }
 }

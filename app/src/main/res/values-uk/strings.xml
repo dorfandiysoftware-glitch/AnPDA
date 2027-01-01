@@ -79,4 +79,11 @@
     <string name="login_submit">Увійти</string>
     <string name="login_failed">Не вдалося увійти. Перевір дані та капчу.</string>
     <string name="devdb_topics">Обговорення</string>
+    <string name="devdb_specs">Характеристики</string>
+    <string name="devdb_tab_site">Цей розділ ще не показується в застосунку.</string>
+    <string name="profile_downloads">Завантаження</string>
+    <string name="downloads_empty">Завантажень ще немає. Торкнись вкладеного файлу в дописі, щоб завантажити.</string>
+    <string name="download_cancelled">Скасовано</string>
+    <string name="download_open">Відкрити</string>
+    <string name="download_started">Завантаження розпочато</string>
 </resources>

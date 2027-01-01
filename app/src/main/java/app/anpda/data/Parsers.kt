@@ -295,13 +295,24 @@ object Parsers {
         val h1 = doc.selectFirst("h1.product-name")
         val brand = h1?.selectFirst("a.brand")?.text()?.trim().orEmpty()
         val model = h1?.text()?.trim().orEmpty().removePrefix(brand).trim()
-        return DevDetail(
-            brand = brand,
-            model = model,
-            images = spec.select(".item-visual img[src]").map { it.absUrl("src") }.filter { it.isNotEmpty() }.distinct(),
-            groups = groups,
-            topics = doc.select("#discussions a[href*=showtopic]").map { it.text().trim() to it.absUrl("href") }.distinctBy { it.second },
-        )
+        // Full-size photos: lightbox links first, then any .jpg address found in the page's own data (the gallery may be filled by script).
+        val stem = { u: String -> u.substringBefore('?') }
+        val full = LinkedHashMap<String, String>()
+        spec.select(".item-visual a[data-lightbox][href]").forEach { full.putIfAbsent(stem(it.absUrl("href")), it.absUrl("href")) }
+        val scriptText = doc.select("script").joinToString("\n") { it.data() }
+        Regex("https?:\\\\?/\\\\?/4pda\\.to\\\\?/s\\\\?/[A-Za-z0-9]+\\.jpg").findAll(scriptText).forEach {
+            val u = it.value.replace("\\", "")
+            full.putIfAbsent(stem(u), u)
+        }
+        val labels = doc.select("ul.tab-control li[data-tab]").associate { li -> li.attr("data-tab") to li.text().trim() }
+        val tabs = labels.filterKeys { it != "specification" }.map { (id, label) ->
+            val items = doc.select("#$id ul.article-list > li").mapNotNull { li ->
+                val a = li.selectFirst(".title a[href]") ?: return@mapNotNull null
+                DevLink(a.text().trim(), a.absUrl("href"), li.selectFirst(".upd")?.text().orEmpty(), li.selectFirst(".description")?.text().orEmpty())
+            }
+            DevTab(id, label, items)
+        }
+        return DevDetail(brand, model, full.values.toList(), groups, tabs)
     }
 
     /** The sign-in form of act=auth: hidden fields (return, captcha-time, captcha-sig) and the captcha image. */
