@@ -52,7 +52,9 @@ object Parsers {
         val dateEl = p.selectFirst(".post_date")
         val date = dateEl?.text()?.substringBefore('|')?.trim().orEmpty()
         val number = dateEl?.selectFirst("a")?.text()?.trim().orEmpty()
-        val nick = p.selectFirst(".post_nick a[href*=showuser]")
+        // The name link; the drop-down's own "Профиль" entry also points to showuser, so skip anything inside the menu.
+        val nick = p.select(".post_nick a[href*=showuser]").firstOrNull { a -> a.parents().none { it.hasClass("dropdown-menu") } && a.text().isNotBlank() }
+            ?: p.selectFirst(".post_nick a[href*=showuser]")
         val body = p.selectFirst(".post_body") ?: return null
         return Post(
             id = id,

@@ -269,4 +269,15 @@ class ParsersTest {
         assertEquals("Registered:", u.sections[0].rows[0].label)
         assertEquals("Forum · Posts:", u.sections[1].rows[0].label)
     }
+
+    @Test fun postAuthorSkipsDropdownProfileEntry() {
+        val doc = org.jsoup.Jsoup.parse("""<div data-post="5"><span class="post_date">01.01.30, 10:00 | <a href="#">#1</a></span>
+            <span class="post_nick"><div class="dropdown"><a data-toggle="dropdown" href="https://4pda.to/forum/index.php?showuser=9">Invented Nick<i class="icon">v</i></a>
+            <ul class="dropdown-menu"><li><a href="https://4pda.to/forum/index.php?showuser=9">Профиль</a></li></ul></div></span>
+            <span class="post_user_info"><span>Member</span></span><div class="post_body">hi</div></div>""", "https://4pda.to/forum/index.php?showtopic=1")
+        val t = Parsers.topic(doc, 1)
+        assertEquals("Invented Nick", t.posts.single().author)
+        assertEquals("Member", t.posts.single().group)
+        assertEquals(9L, t.posts.single().authorId)
+    }
 }
