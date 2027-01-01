@@ -91,6 +91,5 @@
     <string name="profile_forum_settings">Forum settings</string>
     <string name="save">Save</string>
     <string name="saved_ok">Saved</string>
-    <string name="save_failed">Could not save. Try again.</string>
     <string name="attach_empty">No attached files.</string>
 </resources>

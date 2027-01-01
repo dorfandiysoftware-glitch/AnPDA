@@ -91,6 +91,5 @@
     <string name="profile_forum_settings">Налаштування форуму</string>
     <string name="save">Зберегти</string>
     <string name="saved_ok">Збережено</string>
-    <string name="save_failed">Не вдалося зберегти. Спробуй ще раз.</string>
     <string name="attach_empty">Прикріплених файлів немає.</string>
 </resources>
