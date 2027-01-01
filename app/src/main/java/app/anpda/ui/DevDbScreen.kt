@@ -63,6 +63,7 @@ fun DevDbScreen(url: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
             } else ErrorBox(s.message, vm::load)
             is Load.Data -> {
                 val p = s.value
+                p.detail?.let { DetailView(it, loader, onOpen); return@Column }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (p.actual != null && p.total != null) item {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -113,6 +114,35 @@ private fun DeviceCard(d: DevDevice, loader: coil.ImageLoader, onClick: () -> Un
                     Text("$k: $v", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DetailView(d: app.anpda.data.DevDetail, loader: coil.ImageLoader, onOpen: (String) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(listOf(d.brand, d.model).filter { it.isNotBlank() }.joinToString(" "), style = MaterialTheme.typography.headlineSmall)
+                d.images.firstOrNull()?.let { AsyncImage(it, null, imageLoader = loader, modifier = Modifier.fillMaxWidth().size(220.dp), contentScale = ContentScale.Fit) }
+            }
+        }
+        items(d.groups, key = { it.title }) { g ->
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(g.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    g.rows.forEach { (k, v) ->
+                        Column {
+                            Text(k, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(v, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        }
+        if (d.topics.isNotEmpty()) {
+            item { Text(stringResource(R.string.devdb_topics), style = MaterialTheme.typography.titleMedium) }
+            items(d.topics, key = { it.second }) { (t, u) -> Tile({ onOpen(u) }) { ListItem(headlineContent = { Text(t) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent)) } }
         }
     }
 }

@@ -70,4 +70,13 @@
     <string name="devdb_unsupported">This DevDB page type is not supported natively yet.</string>
     <string name="devdb_actual">Current: %1$s</string>
     <string name="devdb_all">All: %1$s</string>
+    <string name="login_title">Sign in</string>
+    <string name="login_name">Login</string>
+    <string name="login_password">Password</string>
+    <string name="login_captcha">Number from the picture</string>
+    <string name="login_remember">Remember me</string>
+    <string name="login_hidden">Hidden sign-in</string>
+    <string name="login_submit">Sign in</string>
+    <string name="login_failed">Sign-in failed. Check the data and the captcha.</string>
+    <string name="devdb_topics">Discussions</string>
 </resources>

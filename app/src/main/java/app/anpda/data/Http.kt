@@ -85,4 +85,28 @@ object Http {
         val req = Request.Builder().url(url).header("User-Agent", UA).header("Referer", url).post(body).build()
         client.newCall(req).execute().use { if (!it.isSuccessful) throw IOException("HTTP ${it.code}") }
     }
+
+    /** Raw bytes of an image on 4pda.to (captcha, avatars) using the shared session. */
+    suspend fun bytes(url: String): ByteArray = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url(url).header("User-Agent", UA).build()
+        client.newCall(req).execute().use { if (!it.isSuccessful) throw IOException("HTTP ${it.code}"); it.body!!.bytes() }
+    }
+
+    /**
+     * Submits the sign-in form. Redirects are not followed so the cookie set by the answer itself is stored;
+     * success means the session now carries a non-zero member id. The password is sent once and never kept.
+     */
+    suspend fun login(fields: Map<String, String>): Boolean = withContext(Dispatchers.IO) {
+        val url = "https://4pda.to/forum/index.php?act=auth"
+        val body = FormBody.Builder(Charset.forName("windows-1251")).apply { fields.forEach { (k, v) -> add(k, v) } }.build()
+        val req = Request.Builder().url(url).header("User-Agent", UA).header("Referer", url).post(body).build()
+        client.newBuilder().followRedirects(false).build().newCall(req).execute().close()
+        CookieManager.getInstance().flush()
+        signedInMemberId() != null
+    }
+
+    fun signedInMemberId(): Long? =
+        CookieManager.getInstance().getCookie(Hosts.COOKIE_URL)
+            ?.split(';')?.map { it.trim() }?.firstOrNull { it.startsWith("member_id=") }
+            ?.substringAfter('=')?.toLongOrNull()?.takeIf { it > 0 }
 }

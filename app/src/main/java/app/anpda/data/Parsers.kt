@@ -265,7 +265,8 @@ object Parsers {
                 },
             )
         }
-        if (cats.isEmpty() && brands.isEmpty() && devices.isEmpty()) return null
+        val detail = devdbDetail(doc)
+        if (cats.isEmpty() && brands.isEmpty() && devices.isEmpty() && detail == null) return null
         val version = doc.select("div.head .version a")
         return DevPage(
             title = doc.selectFirst("h1.product-name")?.text()?.trim() ?: "DevDB",
@@ -276,6 +277,37 @@ object Parsers {
             actual = version.getOrNull(0)?.text(),
             total = version.getOrNull(1)?.text(),
             allUrl = version.getOrNull(1)?.absUrl("href"),
+            detail = detail,
         )
+    }
+
+    private fun devdbDetail(doc: Document): DevDetail? {
+        val spec = doc.selectFirst("#specification") ?: return null
+        val groups = spec.select(".item-content .specifications-list").mapNotNull { g ->
+            val title = g.selectFirst("h3.specifications-title")?.text()?.trim() ?: return@mapNotNull null
+            val rows = g.select("dl.specifications-row").mapNotNull { d ->
+                val k = d.selectFirst("dt")?.text()?.trim()?.removeSuffix(":") ?: return@mapNotNull null
+                k to d.selectFirst("dd")?.text().orEmpty().trim()
+            }
+            if (rows.isEmpty()) null else DevSpecGroup(title, rows)
+        }
+        if (groups.isEmpty()) return null
+        val h1 = doc.selectFirst("h1.product-name")
+        val brand = h1?.selectFirst("a.brand")?.text()?.trim().orEmpty()
+        val model = h1?.text()?.trim().orEmpty().removePrefix(brand).trim()
+        return DevDetail(
+            brand = brand,
+            model = model,
+            images = spec.select(".item-visual img[src]").map { it.absUrl("src") }.filter { it.isNotEmpty() }.distinct(),
+            groups = groups,
+            topics = doc.select("#discussions a[href*=showtopic]").map { it.text().trim() to it.absUrl("href") }.distinctBy { it.second },
+        )
+    }
+
+    /** The sign-in form of act=auth: hidden fields (return, captcha-time, captcha-sig) and the captcha image. */
+    fun loginForm(doc: Document): LoginForm? {
+        val f = doc.selectFirst("form#auth") ?: return null
+        val hidden = f.select("input[type=hidden][name]").associate { it.attr("name") to it.attr("value") }
+        return LoginForm(hidden, f.selectFirst("img[data-captcha]")?.absUrl("src")?.ifEmpty { null })
     }
 }

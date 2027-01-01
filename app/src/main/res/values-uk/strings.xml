@@ -70,4 +70,13 @@
     <string name="devdb_unsupported">Цей тип сторінок DevDB ще не підтримується нативно.</string>
     <string name="devdb_actual">Актуальні: %1$s</string>
     <string name="devdb_all">Усі: %1$s</string>
+    <string name="login_title">Вхід</string>
+    <string name="login_name">Логін</string>
+    <string name="login_password">Пароль</string>
+    <string name="login_captcha">Число з картинки</string>
+    <string name="login_remember">Запам\'ятати</string>
+    <string name="login_hidden">Прихований вхід</string>
+    <string name="login_submit">Увійти</string>
+    <string name="login_failed">Не вдалося увійти. Перевір дані та капчу.</string>
+    <string name="devdb_topics">Обговорення</string>
 </resources>

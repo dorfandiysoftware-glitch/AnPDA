@@ -143,4 +143,9 @@ data class DevPage(
     val actual: String?,
     val total: String?,
     val allUrl: String?,
+    val detail: DevDetail? = null,
 )
+
+data class LoginForm(val hidden: Map<String, String>, val captchaUrl: String?)
+data class DevSpecGroup(val title: String, val rows: List<Pair<String, String>>)
+data class DevDetail(val brand: String, val model: String, val images: List<String>, val groups: List<DevSpecGroup>, val topics: List<Pair<String, String>>)

@@ -62,6 +62,7 @@ fun ProfileScreen(
     onOpenOffline: () -> Unit,
     onOpenWeb: (String) -> Unit,
     onOpenLink: (String) -> Unit,
+    onSignIn: () -> Unit,
     vm: ProfileViewModel = viewModel(),
 ) {
     LaunchedEffect(Unit) { vm.load() }
@@ -80,7 +81,7 @@ fun ProfileScreen(
             ) {
                 item {
                     Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
-                        Row2(uid, info?.nick, onSignIn = { onOpenWeb("$F?act=auth") })
+                        Row2(uid, info?.nick, onSignIn = onSignIn)
                     }
                 }
                 if (uid != null) item {

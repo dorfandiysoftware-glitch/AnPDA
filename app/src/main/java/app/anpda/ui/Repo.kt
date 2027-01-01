@@ -332,3 +332,47 @@ class DevDbViewModel(private val url: String) : ViewModel() {
         }
     }
 }
+
+class LoginViewModel : ViewModel() {
+    var form by mutableStateOf<Load<app.anpda.data.LoginForm>>(Load.Loading)
+        private set
+    var captcha by mutableStateOf<android.graphics.Bitmap?>(null)
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var failed by mutableStateOf(false)
+        private set
+
+    init { reload() }
+
+    fun reload() {
+        form = Load.Loading
+        captcha = null
+        viewModelScope.launch {
+            form = runCatching {
+                val f = Parsers.loginForm(Http.document("https://4pda.to/forum/index.php?act=auth")) ?: error("Sign-in form not found")
+                f.captchaUrl?.let { u ->
+                    val b = Http.bytes(u)
+                    captcha = android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)
+                }
+                f
+            }.fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
+        }
+    }
+
+    fun submit(login: String, password: String, answer: String, remember: Boolean, hidden: Boolean, done: () -> Unit) {
+        val f = (form as? Load.Data)?.value ?: return
+        busy = true; failed = false
+        viewModelScope.launch {
+            val ok = runCatching {
+                val fields = LinkedHashMap<String, String>(f.hidden)
+                fields["login"] = login; fields["password"] = password; fields["captcha"] = answer
+                if (remember) fields["remember"] = "1"
+                if (hidden) fields["hidden"] = "1"
+                Http.login(fields)
+            }.getOrDefault(false)
+            busy = false
+            if (ok) done() else { failed = true; reload() }
+        }
+    }
+}

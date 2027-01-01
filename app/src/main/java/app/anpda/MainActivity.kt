@@ -39,6 +39,7 @@ import app.anpda.data.LocalStore
 import app.anpda.ui.AnPdaTheme
 import app.anpda.ui.ArticleScreen
 import app.anpda.ui.DevDbScreen
+import app.anpda.ui.LoginScreen
 import app.anpda.ui.OfflineScreen
 import app.anpda.ui.BookmarksScreen
 import app.anpda.ui.BrowserScreen
@@ -79,6 +80,7 @@ sealed interface Screen {
     data object Search : Screen
     data class Article(val url: String) : Screen
     data object Offline : Screen
+    data object Login : Screen
     data class DevDb(val url: String) : Screen
     data class Web(val url: String) : Screen
 }
@@ -156,6 +158,7 @@ class MainActivity : ComponentActivity() {
                                         onOpenOffline = { stack += Screen.Offline },
                                         onOpenWeb = web,
                                         onOpenLink = route,
+                                        onSignIn = { stack += Screen.Login },
                                     )
                                 }
                                 Screen.Forums -> ForumsScreen(
@@ -200,6 +203,7 @@ class MainActivity : ComponentActivity() {
                                     onDynamic = { dynamic = it; store.dynamicColor = it },
                                     onBack = pop,
                                 )
+                                Screen.Login -> LoginScreen(onBack = pop, onSignedIn = { pop() })
                                 is Screen.DevDb -> DevDbScreen(url = top.url, onBack = pop, onOpen = route)
                                 is Screen.Article -> ArticleScreen(url = top.url, onBack = pop, onOpenWeb = web)
                                 Screen.Offline -> OfflineScreen(onBack = pop, onOpenLink = route)

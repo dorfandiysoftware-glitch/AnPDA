@@ -216,4 +216,28 @@ class ParsersTest {
         assertEquals(12330807L, Parsers.currentUserId(menu))
         assertEquals("https://4pda.to/forum/index.php?act=auth&action=logout&k=abc", Parsers.logoutUrl(menu))
     }
+
+    @Test fun loginForm() {
+        val doc = org.jsoup.Jsoup.parse("""<form id="auth" method="POST" action="https://4pda.to/forum/index.php?act=auth">
+            <input type="hidden" name="return" value="https://4pda.to/"><input name="login" type="text">
+            <div class="captcha"><input name="captcha-time" value="111" type="hidden"><input name="captcha-sig" value="abc" type="hidden">
+            <img src="/s/cap.gif" data-captcha="renew-login"></div></form>""", "https://4pda.to/forum/index.php")
+        val f = Parsers.loginForm(doc)!!
+        assertEquals(mapOf("return" to "https://4pda.to/", "captcha-time" to "111", "captcha-sig" to "abc"), f.hidden)
+        assertEquals("https://4pda.to/s/cap.gif", f.captchaUrl)
+    }
+
+    @Test fun devdbBrandsAndDetail() {
+        val brands = org.jsoup.Jsoup.parse("""<div class="word-columns"><ul class="word-list"><li><a href="/devdb/phones/acme">Acme (4)</a></li></ul></div>""", "https://4pda.to/devdb/phones")
+        val b = Parsers.devdb(brands)!!.brands.single()
+        assertEquals("Acme", b.name); assertEquals("4", b.count); assertEquals("https://4pda.to/devdb/phones/acme", b.url)
+        val dev = org.jsoup.Jsoup.parse("""<div class="head"><h1 class="product-name"><a class="brand" href="/devdb/phones/acme">Acme</a> Phone 1</h1></div>
+            <div id="specification"><div class="item-content"><div class="specifications-list"><h3 class="specifications-title">General</h3>
+            <dl class="specifications-row"><dt>Year:</dt><dd>2030</dd></dl></div></div></div>
+            <div id="discussions"><a href="/forum/index.php?showtopic=5">Acme Phone 1 - Talk</a></div>""", "https://4pda.to/devdb/acme_phone_1")
+        val d = Parsers.devdb(dev)!!.detail!!
+        assertEquals("Acme", d.brand); assertEquals("Phone 1", d.model)
+        assertEquals(listOf("Year" to "2030"), d.groups.single().rows)
+        assertEquals("https://4pda.to/forum/index.php?showtopic=5", d.topics.single().second)
+    }
 }
