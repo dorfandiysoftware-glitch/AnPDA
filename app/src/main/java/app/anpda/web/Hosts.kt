@@ -14,5 +14,11 @@ object Hosts {
         return h == "4pda.to" || h.endsWith(".4pda.to")
     }
 
+    /** File downloads may also be served from 4PDA's own file servers (*.4pda.ws). Only the download client uses this. */
+    fun isDownloadHost(host: String?): Boolean {
+        val h = host?.lowercase() ?: return false
+        return isAllowed(h) || h == "4pda.ws" || h.endsWith(".4pda.ws")
+    }
+
     fun isAllowed(uri: Uri): Boolean = uri.scheme == "https" && isAllowed(uri.host)
 }

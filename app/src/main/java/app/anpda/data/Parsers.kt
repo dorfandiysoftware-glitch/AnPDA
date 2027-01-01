@@ -295,17 +295,16 @@ object Parsers {
         val h1 = doc.selectFirst("h1.product-name")
         val brand = h1?.selectFirst("a.brand")?.text()?.trim().orEmpty()
         val model = h1?.text()?.trim().orEmpty().removePrefix(brand).trim()
-        // Full-size photos: lightbox links first, then any .jpg address found in the page's own data (the gallery may be filled by script).
+        // Full-size photos from lightbox links; the page's own thumbnails when there are none.
         val stem = { u: String -> u.substringBefore('?') }
         val full = LinkedHashMap<String, String>()
-        spec.select(".item-visual a[data-lightbox][href]").forEach { full.putIfAbsent(stem(it.absUrl("href")), it.absUrl("href")) }
-        val scriptText = doc.select("script").joinToString("\n") { it.data() }
-        Regex("https?:\\\\?/\\\\?/4pda\\.to\\\\?/s\\\\?/[A-Za-z0-9]+\\.jpg").findAll(scriptText).forEach {
-            val u = it.value.replace("\\", "")
-            full.putIfAbsent(stem(u), u)
-        }
+        spec.select(".item-visual a[data-lightbox][href], .item-visual a[href$=.jpg], .item-visual a[href*=.jpg?]").forEach { full.putIfAbsent(stem(it.absUrl("href")), it.absUrl("href")) }
+        if (full.isEmpty()) spec.select(".item-visual img[src]").forEach { full.putIfAbsent(stem(it.absUrl("src")), it.absUrl("src")) }
+        val defaults = mapOf("comments" to "Отзывы", "discussions" to "Обсуждения", "reviews" to "Публикации", "firmware" to "Прошивки", "prices" to "Цены")
         val labels = doc.select("ul.tab-control li[data-tab]").associate { li -> li.attr("data-tab") to li.text().trim() }
-        val tabs = labels.filterKeys { it != "specification" }.map { (id, label) ->
+        val tabIds = (labels.keys + doc.select("div.tab[id]").map { it.id() }.filter { it in defaults }).filter { it != "specification" }.distinct()
+        val tabs = tabIds.map { id ->
+            val label = labels[id] ?: defaults[id] ?: id
             val items = doc.select("#$id ul.article-list > li").mapNotNull { li ->
                 val a = li.selectFirst(".title a[href]") ?: return@mapNotNull null
                 DevLink(a.text().trim(), a.absUrl("href"), li.selectFirst(".upd")?.text().orEmpty(), li.selectFirst(".description")?.text().orEmpty())

@@ -321,13 +321,16 @@ class ArticleViewModel(private val url: String) : ViewModel() {
 class DevDbViewModel(private val url: String) : ViewModel() {
     var state by mutableStateOf<Load<app.anpda.data.DevPage>>(Load.Loading)
         private set
+    /** The page as the app received it (before any script runs), for the "save sample" diagnostic. */
+    var raw: org.jsoup.nodes.Document? = null
+        private set
 
     init { load() }
 
     fun load() {
         state = Load.Loading
         viewModelScope.launch {
-            state = runCatching { Parsers.devdb(Http.document(url)) ?: error("unsupported") }
+            state = runCatching { Http.document(url).also { raw = it }.let { Parsers.devdb(it) ?: error("unsupported") } }
                 .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
         }
     }

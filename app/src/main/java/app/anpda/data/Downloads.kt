@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
@@ -53,6 +54,31 @@ object Downloads {
         _items.value = _items.value.map { if (it.id == id) f(it) else it }
     }
 
+    /** Own client: no shared cookie interceptor, redirects followed by hand so the session cookie only goes to 4pda.to. */
+    private val dlClient by lazy {
+        okhttp3.OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
+            .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build()
+    }
+
+    private fun open(start: String): okhttp3.Response {
+        var url = start
+        repeat(6) {
+            val u = url.toHttpUrl()
+            if (u.scheme != "https" || !app.anpda.web.Hosts.isDownloadHost(u.host)) throw IOException("Blocked host: ${u.host}")
+            val b = Request.Builder().url(u).header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AnPDA")
+            if (app.anpda.web.Hosts.isAllowed(u.host)) {
+                android.webkit.CookieManager.getInstance().getCookie(app.anpda.web.Hosts.COOKIE_URL)?.takeIf { it.isNotEmpty() }?.let { b.header("Cookie", it) }
+            }
+            val resp = dlClient.newCall(b.build()).execute()
+            if (resp.isRedirect) {
+                val loc = resp.header("Location") ?: throw IOException("Bad redirect")
+                resp.close()
+                url = u.resolve(loc)?.toString() ?: throw IOException("Bad redirect")
+            } else return resp
+        }
+        throw IOException("Too many redirects")
+    }
+
     fun file(item: DownloadItem) = File(dir, "${item.id}-${safe(item.name)}")
     private fun safe(n: String) = n.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(120).ifEmpty { "file" }
 
@@ -68,8 +94,7 @@ object Downloads {
         val item = _items.value.first { it.id == id }
         jobs[id] = scope.launch {
             try {
-                val req = Request.Builder().url(item.url).header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AnPDA").build()
-                Http.client.newCall(req).execute().use { resp ->
+                open(item.url).use { resp ->
                     if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
                     val body = resp.body ?: throw IOException("Empty body")
                     update(id) { it.copy(total = body.contentLength()) }

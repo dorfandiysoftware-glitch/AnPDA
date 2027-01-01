@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,12 +51,21 @@ fun DevDbScreen(url: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val vm: DevDbViewModel = viewModel(key = "d$url", factory = viewModelFactory { initializer { DevDbViewModel(url) } })
     val loader = rememberImageLoader()
     val uri = LocalUriHandler.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val s = vm.state
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
             title = { Text((s as? Load.Data)?.value?.title ?: stringResource(R.string.profile_devdb), maxLines = 1) },
-            actions = { IconButton(onClick = { runCatching { uri.openUri(url) } }) { Icon(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.open_web)) } },
+            actions = {
+                IconButton(onClick = {
+                    vm.raw?.let { d ->
+                        val hints = d.select("script").joinToString("\n") { it.data() }.lines().filter { "/s/" in it }.take(20).joinToString("\n") { it.take(400) }
+                        app.anpda.web.Export.share(ctx, url, d.outerHtml() + "\n<!-- image hints\n" + hints.replace("--", "- -") + "\n-->", ctx.getString(R.string.share_sample))
+                    }
+                }) { Icon(Icons.Filled.Share, stringResource(R.string.share_sample)) }
+                IconButton(onClick = { runCatching { uri.openUri(url) } }) { Icon(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.open_web)) }
+            },
         )
         when (s) {
             Load.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
