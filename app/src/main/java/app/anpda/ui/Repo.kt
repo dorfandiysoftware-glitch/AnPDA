@@ -189,7 +189,7 @@ class SearchViewModel : ViewModel() {
 
     /** For list pages that are not a text search (mentions, my replies). */
     fun openFixed(url: String) {
-        if (fixedUrl == url && state != null) return
+        if (fixedUrl == url && state is Load.Data) return
         fixedUrl = url
         open(1)
     }

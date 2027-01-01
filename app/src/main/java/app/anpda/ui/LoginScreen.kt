@@ -59,7 +59,7 @@ fun LoginScreen(onBack: () -> Unit, onSignedIn: () -> Unit) {
             is Load.Error -> ErrorBox(f.message, vm::reload)
             is Load.Data -> Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (vm.failed) Text(stringResource(R.string.login_failed), color = MaterialTheme.colorScheme.error)
-                OutlinedTextField(login, { login = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.login_name)) })
+                OutlinedTextField(login, { login = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.login_name)) }, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None))
                 OutlinedTextField(
                     password, { password = it }, Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text(stringResource(R.string.login_password)) },

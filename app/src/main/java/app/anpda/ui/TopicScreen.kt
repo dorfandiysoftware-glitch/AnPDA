@@ -234,7 +234,7 @@ private fun PostImage(b: Block.Image) {
     val loader = rememberImageLoader()
     val uri = LocalUriHandler.current
     AsyncImage(
-        model = b.url,
+        model = b.fullUrl?.takeIf { Regex("\\.(jpe?g|png|gif|webp)(\\?.*)?$", RegexOption.IGNORE_CASE).containsMatchIn(it) } ?: b.url,
         imageLoader = loader,
         contentDescription = null,
         contentScale = ContentScale.FillWidth,

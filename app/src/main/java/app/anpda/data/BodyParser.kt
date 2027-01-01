@@ -76,7 +76,9 @@ object BodyParser {
             tag == "img" -> {
                 if ("linked-image" in cls) {
                     ctx.flush()
-                    ctx.blocks += Block.Image(e.absUrl("src").ifEmpty { e.attr("src") })
+                    val src = e.absUrl("src").ifEmpty { e.attr("src") }
+                    val full = e.parent()?.takeIf { it.tagName() == "a" }?.absUrl("href")?.takeIf { Regex("\\.(jpe?g|png|gif|webp)(\\?.*)?$", RegexOption.IGNORE_CASE).containsMatchIn(it) }
+                    ctx.blocks += Block.Image(src, full)
                 } else {
                     // smilies and other tiny images: show the alt text if it says something
                     val alt = e.attr("alt")
