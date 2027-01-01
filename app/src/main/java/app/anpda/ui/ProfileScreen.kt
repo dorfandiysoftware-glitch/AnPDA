@@ -61,7 +61,9 @@ fun ProfileScreen(
     onOpenSettings: () -> Unit,
     onOpenOffline: () -> Unit,
     onOpenDownloads: () -> Unit,
-    onOpenWeb: (String) -> Unit,
+    onOpenMembers: () -> Unit,
+    onOpenForumSettings: () -> Unit,
+    onOpenFiles: () -> Unit,
     onOpenLink: (String) -> Unit,
     onSignIn: () -> Unit,
     vm: ProfileViewModel = viewModel(),
@@ -87,7 +89,7 @@ fun ProfileScreen(
                 }
                 if (uid != null) item {
                     Group {
-                        MenuRow(Icons.Filled.Edit, R.string.profile_edit) { onOpenWeb("$F?act=usercp") }
+                        MenuRow(Icons.Filled.Edit, R.string.profile_forum_settings, onOpenForumSettings)
                         MenuRow(Icons.Filled.AccountCircle, R.string.profile_view) { onOpenLink("$F?showuser=$uid") }
                     }
                 }
@@ -95,13 +97,13 @@ fun ProfileScreen(
                     Group {
                         MenuRow(Icons.Filled.Forum, R.string.menu_forum, onOpenForums)
                         MenuRow(Icons.Filled.Search, R.string.search, onOpenSearch)
-                        MenuRow(Icons.Filled.People, R.string.profile_users) { onOpenWeb("$F?act=members") }
+                        MenuRow(Icons.Filled.People, R.string.profile_users, onOpenMembers)
                     }
                 }
                 if (uid != null) item {
                     Group {
                         MenuRow(Icons.Filled.Timeline, R.string.profile_activity) { onOpenActivity(uid) }
-                        MenuRow(Icons.Filled.Download, R.string.profile_files) { onOpenWeb("$F?act=attach&code=showuser") }
+                        MenuRow(Icons.Filled.Download, R.string.profile_files, onOpenFiles)
                     }
                 }
                 item {

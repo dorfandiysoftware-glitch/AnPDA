@@ -38,13 +38,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.anpda.data.LocalStore
 import app.anpda.ui.AnPdaTheme
 import app.anpda.ui.ArticleScreen
+import app.anpda.ui.AttachmentsScreen
 import app.anpda.ui.DevDbScreen
+import app.anpda.ui.ForumSettingsScreen
+import app.anpda.ui.MembersScreen
 import app.anpda.ui.UserScreen
 import app.anpda.ui.DownloadsScreen
 import app.anpda.ui.LoginScreen
 import app.anpda.ui.OfflineScreen
 import app.anpda.ui.BookmarksScreen
-import app.anpda.ui.BrowserScreen
 import app.anpda.ui.FavoritesScreen
 import app.anpda.ui.ForumScreen
 import app.anpda.ui.ForumsScreen
@@ -83,10 +85,12 @@ sealed interface Screen {
     data class Article(val url: String) : Screen
     data object Offline : Screen
     data object Login : Screen
+    data object Members : Screen
+    data object ForumSettings : Screen
+    data object Files : Screen
     data class User(val id: Long) : Screen
     data object Downloads : Screen
     data class DevDb(val url: String) : Screen
-    data class Web(val url: String) : Screen
 }
 
 private const val F = "https://4pda.to/forum/index.php"
@@ -106,7 +110,7 @@ class MainActivity : ComponentActivity() {
                 val pop = { stack.removeAt(stack.lastIndex); Unit }
                 val top = stack.lastOrNull()
 
-                BackHandler(enabled = top != null && top !is Screen.Web) { pop() }
+                BackHandler(enabled = top != null) { pop() }
                 BackHandler(enabled = top == null && tab != Tab.News) { tab = Tab.News }
 
                 val uriHandler = LocalUriHandler.current
@@ -117,11 +121,12 @@ class MainActivity : ComponentActivity() {
                         is LinkTarget.Article -> stack += Screen.Article(t.url)
                         is LinkTarget.User -> stack += Screen.User(t.id)
                         is LinkTarget.DevDb -> stack += Screen.DevDb(t.url)
-                        is LinkTarget.Web -> stack += Screen.Web(t.url)
+                        is LinkTarget.Web -> runCatching { uriHandler.openUri(t.url) }
                         is LinkTarget.External -> { if (t.url.startsWith("http")) runCatching { uriHandler.openUri(t.url) } }
                     }
                 }
-                val web: (String) -> Unit = { stack += Screen.Web(it) }
+                // Pages the app cannot show natively go to the system browser, and only when the user asks for it.
+                val web: (String) -> Unit = { runCatching { uriHandler.openUri(it) } }
 
                 CompositionLocalProvider(LocalLinkHandler provides route) {
                     Scaffold(
@@ -162,7 +167,9 @@ class MainActivity : ComponentActivity() {
                                                 onOpenSettings = { stack += Screen.Settings },
                                         onOpenOffline = { stack += Screen.Offline },
                                         onOpenDownloads = { stack += Screen.Downloads },
-                                        onOpenWeb = web,
+                                        onOpenMembers = { stack += Screen.Members },
+                                        onOpenForumSettings = { stack += Screen.ForumSettings },
+                                        onOpenFiles = { stack += Screen.Files },
                                         onOpenLink = route,
                                         onSignIn = { stack += Screen.Login },
                                     )
@@ -211,11 +218,13 @@ class MainActivity : ComponentActivity() {
                                 )
                                 Screen.Downloads -> DownloadsScreen(onBack = pop)
                                 is Screen.User -> UserScreen(id = top.id, onBack = pop, onOpen = route)
+                                Screen.Members -> MembersScreen(onBack = pop, onOpenUser = { stack += Screen.User(it) })
+                                Screen.ForumSettings -> ForumSettingsScreen(onBack = pop)
+                                Screen.Files -> AttachmentsScreen(onBack = pop, onOpenLink = route)
                                 Screen.Login -> LoginScreen(onBack = pop, onSignedIn = { pop() })
                                 is Screen.DevDb -> DevDbScreen(url = top.url, onBack = pop, onOpen = route)
                                 is Screen.Article -> ArticleScreen(url = top.url, onBack = pop, onOpenWeb = web)
                                 Screen.Offline -> OfflineScreen(onBack = pop, onOpenLink = route)
-                                is Screen.Web -> BrowserScreen(top.url, onClose = pop)
                             }
                         }
                     }

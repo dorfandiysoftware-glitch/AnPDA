@@ -138,8 +138,15 @@ internal fun PostCard(p: Post, onClick: (() -> Unit)? = null) {
     ) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val openLink = LocalLinkHandler.current
+                Box(Modifier.padding(end = 10.dp).size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primaryContainer), Alignment.Center) {
+                    Text(p.author.firstOrNull()?.uppercase().orEmpty(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
                 Column(Modifier.weight(1f)) {
-                    Text(p.author, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        p.author, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+                        modifier = if (p.authorId != null) Modifier.clickable { openLink("https://4pda.to/forum/index.php?showuser=${p.authorId}") } else Modifier,
+                    )
                     Text(
                         listOfNotNull(p.group.ifEmpty { null }, p.rep?.let { "★ $it" }).joinToString(" · "),
                         style = MaterialTheme.typography.labelSmall,
@@ -230,14 +237,20 @@ private fun rememberAnnotated(spans: List<Span>): AnnotatedString {
 
 @Composable
 private fun PostImage(b: Block.Image) {
-    val ctx = LocalContext.current
     val loader = rememberImageLoader()
     val uri = LocalUriHandler.current
+    var failed by remember { mutableStateOf(false) }
+    val imageExt = Regex("\\.(jpe?g|png|gif|webp)(\\?.*)?$", RegexOption.IGNORE_CASE)
+    // The full-size picture is used only when it is a direct image on 4pda.to; otherwise (or if it fails) the inline one.
+    val full = b.fullUrl?.takeIf { u ->
+        !failed && imageExt.containsMatchIn(u) && app.anpda.web.Hosts.isAllowed(okhttp3.HttpUrl.Companion.run { u.toHttpUrlOrNull() }?.host)
+    }
     AsyncImage(
-        model = b.fullUrl?.takeIf { Regex("\\.(jpe?g|png|gif|webp)(\\?.*)?$", RegexOption.IGNORE_CASE).containsMatchIn(it) } ?: b.url,
+        model = full ?: b.url,
         imageLoader = loader,
         contentDescription = null,
         contentScale = ContentScale.FillWidth,
+        onError = { if (full != null) failed = true },
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { (b.fullUrl ?: b.url).let { runCatching { uri.openUri(it) } } },
     )
 }

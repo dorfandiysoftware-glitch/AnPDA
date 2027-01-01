@@ -58,7 +58,7 @@ object Parsers {
             id = id,
             number = number,
             date = date,
-            author = nick?.ownText()?.trim().orEmpty(),
+            author = (nick?.ownText()?.trim()?.ifEmpty { null } ?: nick?.text()?.trim() ?: p.selectFirst(".post_nick")?.text()?.trim()).orEmpty(),
             authorId = nick?.attr("href")?.let { userId.find(it)?.groupValues?.get(1)?.toLongOrNull() },
             group = p.selectFirst(".post_user_info")?.text()?.trim().orEmpty(),
             rep = p.selectFirst("[data-member-rep]")?.text()?.trim(),
@@ -384,5 +384,45 @@ object Parsers {
             group = box.selectFirst("h2")?.text()?.trim().orEmpty(),
             sections = sections,
         )
+    }
+
+    /** Members list (act=members): one cell per user with name, last seen, group, registration and post count. */
+    fun members(doc: Document): MembersPage {
+        val rows = doc.select("td.pp-contentbox-entry-noheight").mapNotNull { c ->
+            val a = c.selectFirst("strong a[href*=showuser]") ?: return@mapNotNull null
+            val id = userId.find(a.attr("href"))?.groupValues?.get(1)?.toLongOrNull() ?: return@mapNotNull null
+            val lines = c.selectFirst(".pp-tiny-text")?.html()?.split(Regex("<br\\s*/?>"))
+                ?.map { org.jsoup.Jsoup.parse(it).text().trim() }?.filter { it.isNotEmpty() }.orEmpty()
+            MemberRow(id, a.text().trim(), lines)
+        }
+        val (cur, total) = pageInfo(doc)
+        return MembersPage(rows, cur, total)
+    }
+
+    /** The forum settings form (act=usercp): checkboxes and drop-downs with their labels. */
+    fun settingsForm(doc: Document): SettingsForm? {
+        val f = doc.selectFirst("form[action*=forum-settings]") ?: return null
+        val fields = f.select("input[type=checkbox][name], select[name]").map { el ->
+            val label = el.id().takeIf { it.isNotEmpty() }?.let { f.selectFirst("label[for=$it]") }
+            if (el.tagName() == "select") {
+                val opts = el.select("option").map { FormOption(it.attr("value"), it.text().trim()) }
+                val sel = el.selectFirst("option[selected]")?.attr("value") ?: opts.firstOrNull()?.value.orEmpty()
+                FormField(el.attr("name"), false, label?.text()?.trim().orEmpty(), "", opts, sel, "")
+            } else {
+                val strong = label?.selectFirst("strong")?.text()?.trim()
+                val full = label?.text()?.trim().orEmpty()
+                FormField(el.attr("name"), true, strong ?: full, if (strong != null) full.removePrefix(strong).trim() else "", emptyList(), if (el.hasAttr("checked")) "1" else "0", el.attr("value").ifEmpty { "1" })
+            }
+        }
+        return SettingsForm(f.absUrl("action").ifEmpty { "https://4pda.to/forum/index.php?act=usercp&action=forum-settings" }, fields)
+    }
+
+    /** My attached files (act=attach&code=showuser): name, size and where each is used. */
+    fun attachments(doc: Document): List<AttachRow> = doc.select("#ucpcontent table.ipbtable tr").mapNotNull { tr ->
+        val tds = tr.select("> td")
+        if (tds.size < 3) return@mapNotNull null
+        val a = tds[1].selectFirst("a[href]") ?: return@mapNotNull null
+        val place = tds.getOrNull(3)
+        AttachRow(a.text().trim(), a.absUrl("href"), tds[2].text().trim(), place?.text()?.trim().orEmpty(), place?.selectFirst("a[href]")?.absUrl("href"))
     }
 }

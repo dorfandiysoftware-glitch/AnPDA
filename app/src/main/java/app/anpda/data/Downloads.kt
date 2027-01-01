@@ -67,7 +67,7 @@ object Downloads {
             if (u.scheme != "https" || !app.anpda.web.Hosts.isDownloadHost(u.host)) throw IOException("Blocked host: ${u.host}")
             val b = Request.Builder().url(u).header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AnPDA")
             if (app.anpda.web.Hosts.isAllowed(u.host)) {
-                android.webkit.CookieManager.getInstance().getCookie(app.anpda.web.Hosts.COOKIE_URL)?.takeIf { it.isNotEmpty() }?.let { b.header("Cookie", it) }
+                Session.header()?.let { b.header("Cookie", it) }
             }
             val resp = dlClient.newCall(b.build()).execute()
             if (resp.isRedirect) {

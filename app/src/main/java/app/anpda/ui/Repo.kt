@@ -1,6 +1,7 @@
 package app.anpda.ui
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -16,6 +17,7 @@ import app.anpda.data.SEARCH_PER_PAGE
 import app.anpda.data.SearchPage
 import app.anpda.data.TOPICS_PER_PAGE
 import app.anpda.data.Http
+import app.anpda.data.Session
 import app.anpda.data.POSTS_PER_PAGE
 import app.anpda.data.Parsers
 import app.anpda.data.Topic
@@ -264,10 +266,7 @@ class FavoritesViewModel : ViewModel() {
 }
 
 /** The sign-in cookie carries the numeric member id; only that id is read, never the session value. */
-private fun memberIdFromCookie(): Long? =
-    android.webkit.CookieManager.getInstance().getCookie("https://4pda.to")
-        ?.split(';')?.map { it.trim() }?.firstOrNull { it.startsWith("member_id=") }
-        ?.substringAfter('=')?.toLongOrNull()?.takeIf { it > 0 }
+private fun memberIdFromCookie(): Long? = Session.memberId()
 
 data class ProfileInfo(val uid: Long?, val nick: String?, val logoutUrl: String?)
 
@@ -294,10 +293,7 @@ class ProfileViewModel : ViewModel() {
         val url = (state as? Load.Data)?.value?.logoutUrl
         viewModelScope.launch {
             if (url != null) runCatching { Http.document(url) }
-            val cm = android.webkit.CookieManager.getInstance()
-            cm.removeAllCookies { }
-            cm.flush()
-            android.webkit.WebStorage.getInstance().deleteAllData()
+            Session.clear()
             done()
         }
     }
@@ -391,6 +387,74 @@ class UserViewModel(private val id: Long) : ViewModel() {
         viewModelScope.launch {
             state = runCatching { Parsers.userProfile(Http.document("$BASE?showuser=$id")) ?: error("Profile not found") }
                 .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
+        }
+    }
+}
+
+class MembersViewModel : ViewModel() {
+    var query by mutableStateOf("")
+    var state by mutableStateOf<Load<app.anpda.data.MembersPage>>(Load.Loading)
+        private set
+    private var last = ""
+
+    init { open(1) }
+
+    fun submit() { last = query.trim(); open(1) }
+
+    fun open(page: Int) {
+        state = Load.Loading
+        val name = java.net.URLEncoder.encode(last, "windows-1251")
+        val url = "$BASE?act=members&sort_key=name&sort_order=asc&max_results=20&name_box=begins&name=$name" + if (page > 1) "&st=${(page - 1) * 20}" else ""
+        viewModelScope.launch {
+            state = runCatching { Parsers.members(Http.document(url)) }.fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
+        }
+    }
+}
+
+class ForumSettingsViewModel : ViewModel() {
+    var state by mutableStateOf<Load<app.anpda.data.SettingsForm>>(Load.Loading)
+        private set
+    val values = mutableStateMapOf<String, String>()
+    var saving by mutableStateOf(false)
+        private set
+    var result by mutableStateOf<Boolean?>(null)
+
+    init { load() }
+
+    fun load() {
+        state = Load.Loading
+        viewModelScope.launch {
+            state = runCatching {
+                Parsers.settingsForm(Http.document("$BASE?act=usercp&action=forum-settings"))?.also { f -> f.fields.forEach { values[it.name] = it.value } } ?: error("Settings form not found (sign in first)")
+            }.fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
+        }
+    }
+
+    fun save() {
+        val f = (state as? Load.Data)?.value ?: return
+        saving = true
+        viewModelScope.launch {
+            val body = LinkedHashMap<String, String>()
+            f.fields.forEach { fld ->
+                val v = values[fld.name] ?: fld.value
+                if (fld.check) { if (v == "1") body[fld.name] = fld.submit } else body[fld.name] = v
+            }
+            result = runCatching { Http.post(f.action, body) }.isSuccess
+            saving = false
+        }
+    }
+}
+
+class AttachmentsViewModel : ViewModel() {
+    var state by mutableStateOf<Load<List<app.anpda.data.AttachRow>>>(Load.Loading)
+        private set
+
+    init { load() }
+
+    fun load() {
+        state = Load.Loading
+        viewModelScope.launch {
+            state = runCatching { Parsers.attachments(Http.document("$BASE?act=attach&code=showuser")) }.fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
         }
     }
 }

@@ -1,6 +1,5 @@
 package app.anpda.data
 
-import android.webkit.CookieManager
 import app.anpda.web.Hosts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -16,8 +15,8 @@ import java.nio.charset.Charset
 import java.util.concurrent.TimeUnit
 
 /**
- * The only network client in the app. It refuses any host except 4pda.to (on every redirect hop), shares the
- * session cookie with the sign-in WebView, and sends nothing but the request itself.
+ * The only network client in the app. It refuses any host except 4pda.to (on every redirect hop), keeps the
+ * session in its own cookie jar, and sends nothing but the request itself.
  */
 object Http {
     private val hostGuard = Interceptor { chain ->
@@ -27,12 +26,11 @@ object Http {
     }
 
     private val cookies = Interceptor { chain ->
-        val cm = CookieManager.getInstance()
         val req = chain.request()
-        val cookie = cm.getCookie(Hosts.COOKIE_URL)
+        val cookie = Session.header()
         val withCookie = if (cookie.isNullOrEmpty()) req else req.newBuilder().header("Cookie", cookie).build()
         val resp = chain.proceed(withCookie)
-        resp.headers("Set-Cookie").forEach { cm.setCookie(Hosts.COOKIE_URL, it) }
+        Session.store(resp.headers("Set-Cookie"))
         resp
     }
 
@@ -104,12 +102,8 @@ object Http {
         val body = FormBody.Builder(Charset.forName("windows-1251")).apply { fields.forEach { (k, v) -> add(k, v) } }.build()
         val req = Request.Builder().url(url).header("User-Agent", UA).header("Referer", url).post(body).build()
         client.newBuilder().followRedirects(false).build().newCall(req).execute().close()
-        CookieManager.getInstance().flush()
         signedInMemberId() != null
     }
 
-    fun signedInMemberId(): Long? =
-        CookieManager.getInstance().getCookie(Hosts.COOKIE_URL)
-            ?.split(';')?.map { it.trim() }?.firstOrNull { it.startsWith("member_id=") }
-            ?.substringAfter('=')?.toLongOrNull()?.takeIf { it > 0 }
+    fun signedInMemberId(): Long? = Session.memberId()
 }

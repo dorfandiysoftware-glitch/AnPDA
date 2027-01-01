@@ -157,3 +157,10 @@ data class DevReviews(val score: String, val verdict: String, val total: String,
 data class UserRow(val label: String, val value: String, val url: String?)
 data class UserSection(val title: String, val rows: List<UserRow>)
 data class UserProfile(val name: String, val avatar: String?, val group: String, val sections: List<UserSection>)
+
+data class MemberRow(val id: Long, val name: String, val lines: List<String>)
+data class MembersPage(val rows: List<MemberRow>, val page: Int, val pages: Int)
+data class FormOption(val value: String, val label: String)
+data class FormField(val name: String, val check: Boolean, val label: String, val desc: String, val options: List<FormOption>, val value: String, val submit: String)
+data class SettingsForm(val action: String, val fields: List<FormField>)
+data class AttachRow(val name: String, val url: String, val size: String, val place: String, val placeUrl: String?)

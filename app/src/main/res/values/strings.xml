@@ -86,4 +86,11 @@
     <string name="download_cancelled">Cancelled</string>
     <string name="download_open">Open</string>
     <string name="download_started">Download started</string>
+    <string name="members_hint">Name starts with</string>
+    <string name="members_empty">Nobody found.</string>
+    <string name="profile_forum_settings">Forum settings</string>
+    <string name="save">Save</string>
+    <string name="saved_ok">Saved</string>
+    <string name="save_failed">Could not save. Try again.</string>
+    <string name="attach_empty">No attached files.</string>
 </resources>
