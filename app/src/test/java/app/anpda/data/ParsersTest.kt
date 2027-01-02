@@ -260,14 +260,31 @@ class ParsersTest {
     }
 
     @Test fun userProfile() {
-        val doc = org.jsoup.Jsoup.parse("""<ul><li><div class="user-box"><div class="photo"><img src="/s/a.jpg"></div><h1>Invented</h1><h2><span>Member</span></h2></div>
-            <ul class="info-list"><li><span class="title">Registered:</span><div class="area">01.01.30</div></li></ul></li>
-            <li><div class="heading"><h2>Stats</h2></div><div class="statistic-box"><div class="col"><h3>Forum:</h3><ul class="info-list"><li><span class="title">Posts:</span><div class="area"><a href="/forum/index.php?act=search&amp;username=x">5</a></div></li></ul></div></div></li>
-            <li><div class="heading"><h2>Notes</h2></div></li></ul>""", "https://4pda.to/forum/index.php?showuser=9")
+        val doc = org.jsoup.Jsoup.parse("""<ul><li><div class="user-box"><div class="photo"><img src="/s/a.jpg"></div><h1>Invented</h1><span class="title">Rank</span><h2><span>Member</span></h2></div>
+            <ul class="info-list"><li><span class="title">Registered:</span><div class="area">01.01.30</div></li></ul>
+            <div class="u-note"><sup><i>Motto</i></sup><br>Line two <span style="font-family:fontello">4 </span><br><a href="/forum/index.php?showtopic=7"><b>Club</b></a></div></li>
+            <li><div class="heading"><h2>Personal</h2></div><ul class="info-list"><li><span class="title">Male</span></li></ul><h3>Contacts</h3>
+              <div class="contact-social"><ul class="social-link"><li><a href="/forum/index.php?act=qms&amp;mid=9"><strong>QMS</strong></a></li></ul></div>
+              <h3>Devices</h3><ul class="info-list" id="user-1-device-list"><li><a href="/devdb/"></a></li><li><a href="/devdb/acme_1">Acme 1</a></li></ul></li>
+            <li><div class="heading"><h2>Stats</h2></div><div class="statistic-box"><div class="col"><h3>Forum:</h3><ul class="info-list"><li><span class="title">Posts:</span><div class="area"><a href="/forum/index.php?act=search&amp;username=x">5</a></div></li></ul></div></div>
+              <div class="heading top-margin"><h2>Curated</h2></div><ul class="cur-topics"><li><a href="/forum/index.php?showtopic=8">Club topic</a></li></ul></li>
+            <li><div class="heading"><h2>Awards</h2></div><a class="showuser-reward" href="/forum/index.php?showtopic=1"><span class="reward-img"><img src="/s/r.png"><div class="reward-count">2</div></span><span class="reward-text"><h3 class="reward-title">Medal</h3><div class="reward-desc">For work</div><div class="reward-date">01.01.30</div></span></a></li></ul>""", "https://4pda.to/forum/index.php?showuser=9")
         val u = Parsers.userProfile(doc)!!
-        assertEquals("Invented", u.name); assertEquals("Member", u.group)
-        assertEquals("Registered:", u.sections[0].rows[0].label)
-        assertEquals("Forum · Posts:", u.sections[1].rows[0].label)
+        assertEquals("Invented", u.name); assertEquals("Member", u.group); assertEquals("Rank", u.status)
+        val top = u.sections[0].items
+        assertEquals(UserItem.Row("Registered:", "01.01.30", null), top[0])
+        val note = (top[1] as UserItem.Text).text
+        assert("Motto" in note && "Line two" in note && "4" !in note.replace("Line two", "")) { note }
+        val personal = u.sections[1].items
+        assertEquals(UserItem.Head("Contacts"), personal[1])
+        assertEquals(UserItem.Link("QMS", "https://4pda.to/forum/index.php?act=qms&mid=9"), personal[2])
+        assertEquals(UserItem.Link("Acme 1", "https://4pda.to/devdb/acme_1"), personal.last())
+        val stats = u.sections[2].items
+        assertEquals(UserItem.Head("Forum"), stats[0])
+        assertEquals(UserItem.Row("Posts:", "5", "https://4pda.to/forum/index.php?act=search&username=x"), stats[1])
+        assertEquals(UserItem.Head("Curated"), stats[2])
+        val reward = u.sections[3].items.single() as UserItem.Reward
+        assertEquals("Medal", reward.title); assertEquals("2", reward.count); assertEquals("https://4pda.to/s/r.png", reward.image)
     }
 
     @Test fun postAuthorSkipsDropdownProfileEntry() {

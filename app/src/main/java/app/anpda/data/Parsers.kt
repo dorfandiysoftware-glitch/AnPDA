@@ -352,38 +352,82 @@ object Parsers {
         )
     }
 
-    /** A forum user page (showuser=): avatar, name, group and the info sections shown on the page. */
+    /** A forum user page (showuser=): avatar, name, group and every info section, in page order. */
     fun userProfile(doc: Document): UserProfile? {
         val box = doc.selectFirst(".user-box") ?: return null
         val name = box.selectFirst("h1")?.text()?.trim() ?: return null
         val top = box.parent()?.parent() ?: return null
-        val sections = mutableListOf<UserSection>()
-        fun rowsOf(root: Element, prefix: String = ""): List<UserRow> = root.select("ul.info-list > li").mapNotNull { li ->
-            val label = li.selectFirst("span.title")?.text()?.trim() ?: return@mapNotNull null
-            val area = li.selectFirst(".area")
-            val link = area?.selectFirst("a[href]")?.absUrl("href")?.takeIf { it.startsWith("http") && !it.endsWith("#") }
-            UserRow(prefix + label, area?.text()?.trim().orEmpty(), link)
+        val skip = setOf("Блокнот", "Журнал предупреждений")
+
+        fun textWithBreaks(el: Element): String {
+            val c = el.clone()
+            c.select("span[style*=fontello]").remove()
+            c.select("br").append("\\n")
+            c.select("div").prepend("\\n")
+            return c.text().replace("\\n ", "\\n").replace(Regex("\\n{2,}"), "\n").trim()
         }
+
+        fun walk(el: Element, out: MutableList<UserItem>) {
+            for (c in el.children()) {
+                when {
+                    c.tagName() == "h3" -> c.text().trim().removeSuffix(":").takeIf { it.isNotEmpty() }?.let { out += UserItem.Head(it) }
+                    c.tagName() == "ul" && c.hasClass("info-list") -> {
+                        if (c.id().endsWith("device-list")) c.select("a[href]").forEach { a ->
+                            if (a.text().isNotBlank()) out += UserItem.Link(a.text().trim(), a.absUrl("href"))
+                        } else c.children().forEach { li ->
+                            val label = li.selectFirst("span.title")?.text()?.trim() ?: return@forEach
+                            val area = li.selectFirst(".area")
+                            val link = area?.selectFirst("a[href]")?.absUrl("href")?.takeIf { it.startsWith("http") && !it.endsWith("#") }
+                            out += UserItem.Row(label, area?.text()?.trim().orEmpty(), link)
+                        }
+                    }
+                    c.hasClass("contact-social") -> c.select("a[href]").forEach { a ->
+                        out += UserItem.Link(a.text().trim().ifEmpty { a.attr("title") }, a.absUrl("href"))
+                    }
+                    c.tagName() == "ul" && c.hasClass("cur-topics") -> c.select("a[href]").forEach { out += UserItem.Link(it.text().trim(), it.absUrl("href")) }
+                    c.hasClass("div-custom-about") -> {
+                        val links = c.select("a[href]")
+                        if (links.isEmpty()) textWithBreaks(c).takeIf { it.isNotEmpty() }?.let { out += UserItem.Text(it) }
+                        links.forEach { out += UserItem.Link(it.text().trim(), it.absUrl("href")) }
+                    }
+                    c.hasClass("showuser-reward") -> out += UserItem.Reward(
+                        title = c.selectFirst(".reward-title")?.text()?.trim().orEmpty(),
+                        desc = c.selectFirst(".reward-desc")?.text()?.trim().orEmpty(),
+                        date = c.selectFirst(".reward-date")?.text()?.trim().orEmpty(),
+                        count = c.selectFirst(".reward-count")?.text()?.trim().orEmpty(),
+                        image = c.selectFirst("img[src]")?.absUrl("src")?.ifEmpty { null },
+                        url = c.absUrl("href").ifEmpty { null },
+                    )
+                    c.hasClass("heading") -> c.selectFirst("h2")?.text()?.trim()?.takeIf { it.isNotEmpty() }?.let { out += UserItem.Head(it) }
+                    else -> walk(c, out)
+                }
+            }
+        }
+
+        val sections = mutableListOf<UserSection>()
         for (li in top.children().filter { it.tagName() == "li" }) {
+            val items = mutableListOf<UserItem>()
             if (li.selectFirst(".user-box") != null) {
-                val rows = rowsOf(li).toMutableList()
-                li.selectFirst(".u-note")?.text()?.trim()?.takeIf { it.isNotEmpty() }?.let { rows += UserRow("", it, null) }
-                if (rows.isNotEmpty()) sections += UserSection("", rows)
+                walk(Element("div").also { d -> li.children().filter { it.tagName() == "ul" && it.hasClass("info-list") }.forEach { d.appendChild(it.clone()) } }, items)
+                li.selectFirst(".u-note")?.let { n ->
+                    textWithBreaks(n).takeIf { it.isNotEmpty() }?.let { items += UserItem.Text(it) }
+                    n.select("a[href]").forEach { a -> if (a.text().isNotBlank()) items += UserItem.Link(a.text().trim(), a.absUrl("href")) }
+                }
+                if (items.isNotEmpty()) sections += UserSection("", items)
                 continue
             }
             val title = li.selectFirst(".heading h2")?.text()?.trim() ?: continue
-            if (title == "Блокнот" || title.startsWith("Журнал")) continue
-            val rows = mutableListOf<UserRow>()
-            val cols = li.select(".statistic-box > .col")
-            if (cols.isNotEmpty()) cols.forEach { c -> rows += rowsOf(c, (c.selectFirst("h3")?.text()?.trim().orEmpty().removeSuffix(":") + " · ").removePrefix(" · ")) }
-            else rows += rowsOf(li.select("ul.info-list").firstOrNull { it.id().isEmpty() }?.parent() ?: li)
-            li.select("ul[id$=device-list] li a[href]").forEach { a -> rows += UserRow("", a.text().trim(), a.absUrl("href")) }
-            if (rows.isNotEmpty()) sections += UserSection(title, rows)
+            if (title in skip) continue
+            val holder = Element("div")
+            li.children().filter { !(it.hasClass("heading") && it === li.selectFirst(".heading")) }.forEach { holder.appendChild(it.clone()) }
+            walk(holder, items)
+            if (items.isNotEmpty()) sections += UserSection(title, items)
         }
         return UserProfile(
             name = name,
             avatar = box.selectFirst(".photo img")?.absUrl("src")?.ifEmpty { null },
             group = box.selectFirst("h2")?.text()?.trim().orEmpty(),
+            status = box.selectFirst("span.title")?.text()?.trim().orEmpty(),
             sections = sections,
         )
     }

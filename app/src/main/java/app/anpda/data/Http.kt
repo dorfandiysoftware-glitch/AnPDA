@@ -56,10 +56,16 @@ object Http {
     /** The page most recently received, kept only in memory so a failed screen can offer a sanitized sample. */
     @Volatile var lastDoc: Document? = null
 
-    private fun parse(bytes: ByteArray, charset: String, url: String): Document = Jsoup.parse(bytes.inputStream(), charset, url).also { lastDoc = it }
+    private fun parse(bytes: ByteArray, charset: String, url: String): Document = Jsoup.parse(bytes.inputStream(), charset, url)
 
     /** Fetches a page. Offline mode reads only saved copies; otherwise a failed request falls back to a saved copy. */
-    suspend fun document(url: String): Document = withContext(Dispatchers.IO) {
+    suspend fun document(url: String, track: Boolean = true): Document = withContext(Dispatchers.IO) {
+        val doc = load(url)
+        if (track) lastDoc = doc
+        doc
+    }
+
+    private suspend fun load(url: String): Document = withContext(Dispatchers.IO) {
         if (settings.offlineMode) {
             val hit = cache.get(url) ?: throw IOException("Offline mode: this page is not saved")
             return@withContext parse(hit.first, hit.second, url)

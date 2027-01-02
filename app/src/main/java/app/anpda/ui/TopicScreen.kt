@@ -140,8 +140,11 @@ internal fun PostCard(p: Post, onClick: (() -> Unit)? = null) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val openLink = LocalLinkHandler.current
-                Box(Modifier.padding(end = 10.dp).size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primaryContainer), Alignment.Center) {
-                    Text(p.author.firstOrNull()?.uppercase().orEmpty(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                val avatar by androidx.compose.runtime.produceState<String?>(null, p.authorId) { value = p.authorId?.let { app.anpda.data.Avatars.url(it) } }
+                Box(Modifier.padding(end = 10.dp).size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primaryContainer), Alignment.Center) {
+                    val a = avatar
+                    if (a != null) AsyncImage(a, null, imageLoader = rememberImageLoader(), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    else Text(p.author.firstOrNull()?.uppercase().orEmpty(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(

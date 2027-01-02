@@ -11,6 +11,7 @@ sealed interface LinkTarget {
     data class Article(val url: String) : LinkTarget
     data class DevDb(val url: String) : LinkTarget
     data class User(val id: Long) : LinkTarget
+    data class PostSearch(val url: String) : LinkTarget
     data class Web(val url: String) : LinkTarget
     data class External(val url: String) : LinkTarget
 }
@@ -26,6 +27,7 @@ object LinkRouter {
         if (!u.startsWith("https://")) return LinkTarget.Web(u.replaceFirst("http://", "https://"))
         if (Regex("^https://[^/]*4pda\\.to/\\d{4}/\\d{2}/\\d{2}/\\d+/").containsMatchIn(u)) return LinkTarget.Article(u.substringBefore('#').substringBefore('?'))
         if (Regex("^https://[^/]*4pda\\.to/devdb(/|$)").containsMatchIn(u)) return LinkTarget.DevDb(u.substringBefore('#'))
+        if (param(u, "act") == "search" && param(u, "source") == "pst" && (param(u, "username") != null || param(u, "username-id") != null)) return LinkTarget.PostSearch(u)
         val topic = param(u, "showtopic")?.toIntOrNull()
         if (topic != null) {
             val st = param(u, "st")?.toIntOrNull()

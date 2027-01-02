@@ -154,9 +154,15 @@ data class DevDetail(val brand: String, val model: String, val images: List<Stri
 
 data class DevReview(val author: String, val authorUrl: String?, val date: String, val score: String, val text: String, val likes: String, val dislikes: String, val ratings: List<Pair<String, String>>)
 data class DevReviews(val score: String, val verdict: String, val total: String, val items: List<DevReview>)
-data class UserRow(val label: String, val value: String, val url: String?)
-data class UserSection(val title: String, val rows: List<UserRow>)
-data class UserProfile(val name: String, val avatar: String?, val group: String, val sections: List<UserSection>)
+sealed interface UserItem {
+    data class Row(val label: String, val value: String, val url: String?) : UserItem
+    data class Head(val text: String) : UserItem
+    data class Link(val text: String, val url: String) : UserItem
+    data class Text(val text: String) : UserItem
+    data class Reward(val title: String, val desc: String, val date: String, val count: String, val image: String?, val url: String?) : UserItem
+}
+data class UserSection(val title: String, val items: List<UserItem>)
+data class UserProfile(val name: String, val avatar: String?, val group: String, val status: String, val sections: List<UserSection>)
 
 data class MemberRow(val id: Long, val name: String, val lines: List<String>)
 data class MembersPage(val rows: List<MemberRow>, val page: Int, val pages: Int)

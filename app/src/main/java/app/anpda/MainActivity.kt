@@ -85,6 +85,7 @@ sealed interface Screen {
     data class Article(val url: String) : Screen
     data object Offline : Screen
     data object Login : Screen
+    data class PostSearch(val url: String) : Screen
     data object Members : Screen
     data object ForumSettings : Screen
     data object Files : Screen
@@ -119,6 +120,7 @@ class MainActivity : ComponentActivity() {
                         is LinkTarget.Topic -> stack += Screen.Topic(t.id, t.st, t.postId, t.view)
                         is LinkTarget.Forum -> stack += Screen.Forum(t.id)
                         is LinkTarget.Article -> stack += Screen.Article(t.url)
+                        is LinkTarget.PostSearch -> stack += Screen.PostSearch(t.url)
                         is LinkTarget.User -> stack += Screen.User(t.id)
                         is LinkTarget.DevDb -> stack += Screen.DevDb(t.url)
                         is LinkTarget.Web -> runCatching { uriHandler.openUri(t.url) }
@@ -221,6 +223,12 @@ class MainActivity : ComponentActivity() {
                                 Screen.Members -> MembersScreen(onBack = pop, onOpenUser = { stack += Screen.User(it) })
                                 Screen.ForumSettings -> ForumSettingsScreen(onBack = pop)
                                 Screen.Files -> AttachmentsScreen(onBack = pop, onOpenLink = route)
+                                is Screen.PostSearch -> SearchScreen(
+                                    onBack = pop,
+                                    onOpenHit = { h -> h.topicId?.let { stack += Screen.Topic(it, postId = h.post.id) } },
+                                    fixedUrl = top.url,
+                                    title = stringResource(R.string.profile_activity),
+                                )
                                 Screen.Login -> LoginScreen(onBack = pop, onSignedIn = { pop() })
                                 is Screen.DevDb -> DevDbScreen(url = top.url, onBack = pop, onOpen = route)
                                 is Screen.Article -> ArticleScreen(url = top.url, onBack = pop, onOpenWeb = web)
