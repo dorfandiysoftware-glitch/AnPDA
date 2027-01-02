@@ -362,6 +362,167 @@ object Parsers {
         fun textWithBreaks(el: Element): String {
             val c = el.clone()
             c.select("span[style*=fontello]").remove()
+            c.select("br").append("\u0001")
+            c.select("div").prepend("\u0001")
+            return c.text().replace(Regex("\\s*\u0001\\s*"), "\n").trim()
+        }
+
+        fun walk(ul: Element, level: Int) {
+            for (li in ul.select("> li")) {
+                val box = li.selectFirst("> div[id^=comment-]")
+                if (box != null) {
+                    val id = box.id().removePrefix("comment-").toLongOrNull()
+                    val content = box.selectFirst("> .content")
+                    if (id != null && content != null) comments += NewsComment(
+                        id = id,
+                        level = level,
+                        author = box.selectFirst("a.nickname")?.text()?.trim().orEmpty(),
+                        date = box.selectFirst("a.date")?.text()?.trim().orEmpty(),
+                        karma = box.selectFirst(".karma .num")?.text()?.trim()?.ifEmpty { null },
+                        avatar = box.selectFirst("a.comment-avatar img")?.let { it.absUrl("src").ifEmpty { null } },
+                        body = BodyParser.parse(content),
+                    )
+                }
+                li.select("> ul.comment-list").forEach { walk(it, level + 1) }
+            }
+        }
+        doc.selectFirst("ul.comment-list")?.let { walk(it, 0) }
+        return Article(
+            title = title,
+            date = header?.selectFirst("time.article-meta-time")?.text()?.trim().orEmpty(),
+            commentCount = header?.selectFirst(".article-meta-comment")?.text()?.trim()?.ifEmpty { null },
+            lead = header?.selectFirst(".article-anons p")?.text()?.trim().orEmpty(),
+            body = BodyParser.parse(wrapper),
+            source = art.selectFirst("> .article-footer")?.text()?.trim()?.ifEmpty { null },
+            comments = comments,
+        )
+    }
+
+    /** DevDB: category list (/devdb/), brand list (/devdb/phones) or model list (/devdb/phones/google). Null when the page is none of these. */
+    fun devdb(doc: Document): DevPage? {
+        val cats = doc.select(".type-item-block").mapNotNull { b ->
+            val link = b.selectFirst("a:has(h2.type-title)") ?: return@mapNotNull null
+            val count = b.selectFirst(".type-count")?.ownText()?.trim().orEmpty()
+            DevCategory(
+                title = b.selectFirst("h2.type-title")!!.text().trim(),
+                subtitle = link.ownText().trim(),
+                count = count,
+                url = link.absUrl("href"),
+                image = b.selectFirst("img.title-img")?.absUrl("src")?.ifEmpty { null },
+            )
+        }
+        val brands = doc.select(".word-list a").map { a ->
+            val t = a.text().trim()
+            val m = Regex("^(.*?)\\s*\\((\\d+)\\)$").find(t)
+            DevBrand(m?.groupValues?.get(1) ?: t, m?.groupValues?.get(2).orEmpty(), a.absUrl("href"))
+        }
+        val devices = doc.select("#device-brand-items-list ul.items-list > li").mapNotNull { li ->
+            val a = li.selectFirst(".name a[href]") ?: return@mapNotNull null
+            DevDevice(
+                name = a.text().trim(),
+                url = a.absUrl("href"),
+                image = li.selectFirst("img")?.absUrl("src")?.ifEmpty { null },
+                specs = li.select("dl.specifications-row").mapNotNull { d ->
+                    val k = d.selectFirst("dt")?.text()?.trim()?.removeSuffix(":") ?: return@mapNotNull null
+                    k to d.selectFirst("dd")?.text().orEmpty().trim()
+                },
+            )
+        }
+        val detail = devdbDetail(doc)
+        if (cats.isEmpty() && brands.isEmpty() && devices.isEmpty() && detail == null) return null
+        val version = doc.select("div.head .version a")
+        return DevPage(
+            title = doc.selectFirst("h1.product-name")?.text()?.trim() ?: "DevDB",
+            crumbs = doc.select("div.head ul.breadcrumbs a").map { it.text().trim() to it.absUrl("href") },
+            categories = cats,
+            brands = brands,
+            devices = devices,
+            actual = version.getOrNull(0)?.text(),
+            total = version.getOrNull(1)?.text(),
+            allUrl = version.getOrNull(1)?.absUrl("href"),
+            detail = detail,
+        )
+    }
+
+    private fun devdbDetail(doc: Document): DevDetail? {
+        val spec = doc.selectFirst("#specification") ?: return null
+        val groups = spec.select(".item-content .specifications-list").mapNotNull { g ->
+            val title = g.selectFirst("h3.specifications-title")?.text()?.trim() ?: return@mapNotNull null
+            val rows = g.select("dl.specifications-row").mapNotNull { d ->
+                val k = d.selectFirst("dt")?.text()?.trim()?.removeSuffix(":") ?: return@mapNotNull null
+                k to d.selectFirst("dd")?.text().orEmpty().trim()
+            }
+            if (rows.isEmpty()) null else DevSpecGroup(title, rows)
+        }
+        if (groups.isEmpty()) return null
+        val h1 = doc.selectFirst("h1.product-name")
+        val brand = h1?.selectFirst("a.brand")?.text()?.trim().orEmpty()
+        val model = h1?.text()?.trim().orEmpty().removePrefix(brand).trim()
+        // Full-size photos from lightbox links; the page's own thumbnails when there are none.
+        val stem = { u: String -> u.substringBefore('?') }
+        val full = LinkedHashMap<String, String>()
+        spec.select(".item-visual a[data-lightbox][href], .item-visual a[href$=.jpg], .item-visual a[href*=.jpg?]").forEach { full.putIfAbsent(stem(it.absUrl("href")), it.absUrl("href")) }
+        if (full.isEmpty()) spec.select(".item-visual img[src]").forEach { full.putIfAbsent(stem(it.absUrl("src")), it.absUrl("src")) }
+        val defaults = mapOf("comments" to "Отзывы", "discussions" to "Обсуждения", "reviews" to "Публикации", "firmware" to "Прошивки", "prices" to "Цены")
+        val labels = doc.select("ul.tab-control li[data-tab]").associate { li -> li.attr("data-tab") to li.text().trim() }
+        val tabIds = (labels.keys + doc.select("div.tab[id]").map { it.id() }.filter { it in defaults }).filter { it != "specification" }.distinct()
+        val tabs = tabIds.map { id ->
+            val label = labels[id] ?: defaults[id] ?: id
+            val items = doc.select("#$id ul.article-list > li").mapNotNull { li ->
+                val a = li.select(".title a[href]").firstOrNull { it.text().isNotBlank() } ?: return@mapNotNull null
+                DevLink(a.text().trim(), a.absUrl("href"), li.selectFirst(".upd")?.text().orEmpty(), li.selectFirst(".description")?.text().orEmpty())
+            }
+            DevTab(id, label, items, if (id == "comments") devReviews(doc) else null)
+        }
+        return DevDetail(brand, model, full.values.toList(), groups, tabs)
+    }
+
+    /** The sign-in form of act=auth: hidden fields (return, captcha-time, captcha-sig) and the captcha image. */
+    fun loginForm(doc: Document): LoginForm? {
+        val f = doc.selectFirst("form#auth") ?: return null
+        val hidden = f.select("input[type=hidden][name]").associate { it.attr("name") to it.attr("value") }
+        return LoginForm(hidden, f.selectFirst("img[data-captcha]")?.absUrl("src")?.ifEmpty { null })
+    }
+
+    private fun devReviews(doc: Document): DevReviews? {
+        val box = doc.selectFirst("#comments") ?: return null
+        val items = box.select("ul.reviews > li").mapNotNull { li ->
+            val frame = li.selectFirst(".frame[id^=comment-]") ?: return@mapNotNull null
+            val name = frame.selectFirst(".heading .name a")
+            DevReview(
+                author = name?.text()?.trim() ?: frame.selectFirst(".heading .name")?.text()?.trim().orEmpty(),
+                authorUrl = name?.absUrl("href")?.ifEmpty { null },
+                date = frame.selectFirst(".heading .date")?.text()?.trim().orEmpty(),
+                score = li.selectFirst(".rating .num")?.text()?.trim().orEmpty(),
+                text = frame.selectFirst(".text-box")?.text()?.trim().orEmpty(),
+                likes = frame.selectFirst(".profit a.text-green")?.text()?.filter { it.isDigit() }.orEmpty(),
+                dislikes = frame.selectFirst(".profit a.text-red")?.text()?.filter { it.isDigit() }.orEmpty(),
+                ratings = frame.select(".reviews-list > li").mapNotNull { r ->
+                    val n = r.selectFirst(".name")?.text()?.trim() ?: return@mapNotNull null
+                    n to (r.select(".line span").map { it.text().trim() }.firstOrNull { it.isNotEmpty() }.orEmpty())
+                },
+            )
+        }
+        val rating = box.selectFirst(".item-rating")
+        if (items.isEmpty() && rating == null) return null
+        return DevReviews(
+            score = rating?.selectFirst(".rating .num")?.text()?.trim().orEmpty(),
+            verdict = rating?.selectFirst(".rating .text")?.text()?.trim().orEmpty(),
+            total = rating?.selectFirst(".description")?.text()?.trim().orEmpty(),
+            items = items,
+        )
+    }
+
+    /** A forum user page (showuser=): avatar, name, group and every info section, in page order. */
+    fun userProfile(doc: Document): UserProfile? {
+        val box = doc.selectFirst(".user-box") ?: return null
+        val name = box.selectFirst("h1")?.text()?.trim() ?: return null
+        val top = box.parent()?.parent() ?: return null
+        val skip = setOf("Блокнот", "Журнал предупреждений")
+
+        fun textWithBreaks(el: Element): String {
+            val c = el.clone()
+            c.select("span[style*=fontello]").remove()
             c.select("br").append("\\n")
             c.select("div").prepend("\\n")
             return c.text().replace("\\n ", "\\n").replace(Regex("\\n{2,}"), "\n").trim()
