@@ -93,7 +93,6 @@
     <string name="saved_ok">Saved</string>
     <string name="attach_empty">No attached files.</string>
     <string name="settings_save_failed">Could not save. Try again.</string>
-    <string name="profile_edit">Edit profile</string>
     <string name="edit_signature">Status line (up to 300 characters)</string>
     <string name="edit_gender">Gender</string>
     <string name="edit_city">City</string>
