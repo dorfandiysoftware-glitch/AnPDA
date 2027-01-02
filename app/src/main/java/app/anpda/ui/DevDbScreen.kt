@@ -112,7 +112,7 @@ fun DevDbScreen(url: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
 
 @Composable
 private fun Tile(onClick: () -> Unit, content: @Composable () -> Unit) {
-    Surface(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) { content() }
+    Surface(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = app.anpda.ui.Look.shape(20), color = MaterialTheme.colorScheme.surfaceContainer) { content() }
 }
 
 @Composable
@@ -156,7 +156,7 @@ private fun DetailView(d: app.anpda.data.DevDetail, loader: coil.ImageLoader, on
         }
         if (tab == "specification") {
             items(d.groups, key = { it.title }) { g ->
-                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                Surface(Modifier.fillMaxWidth(), shape = app.anpda.ui.Look.shape(24), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(g.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                         g.rows.forEach { (k, v) ->
@@ -173,7 +173,7 @@ private fun DetailView(d: app.anpda.data.DevDetail, loader: coil.ImageLoader, on
             val rv = cur?.reviews
             if (rv != null) {
                 item {
-                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Surface(Modifier.fillMaxWidth(), shape = app.anpda.ui.Look.shape(24), color = MaterialTheme.colorScheme.surfaceContainer) {
                         Column(Modifier.padding(16.dp)) {
                             Text(listOf(rv.score, rv.verdict).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.titleLarge)
                             Text(rv.total, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -181,7 +181,7 @@ private fun DetailView(d: app.anpda.data.DevDetail, loader: coil.ImageLoader, on
                     }
                 }
                 items(rv.items, key = { it.date + it.author + it.text.hashCode() }) { r ->
-                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Surface(Modifier.fillMaxWidth(), shape = app.anpda.ui.Look.shape(20), color = MaterialTheme.colorScheme.surfaceContainer) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(r.author, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).then(if (r.authorUrl != null) Modifier.clickable { onOpen(r.authorUrl) } else Modifier))

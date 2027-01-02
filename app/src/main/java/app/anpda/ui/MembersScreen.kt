@@ -59,7 +59,7 @@ fun MembersScreen(onBack: () -> Unit, onOpenUser: (Long) -> Unit, vm: MembersVie
                     LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (p.rows.isEmpty()) item { Text(stringResource(R.string.members_empty)) }
                         items(p.rows, key = { it.id }) { m ->
-                            Surface(Modifier.fillMaxWidth().clickable { onOpenUser(m.id) }, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                            Surface(Modifier.fillMaxWidth().clickable { onOpenUser(m.id) }, shape = app.anpda.ui.Look.shape(20), color = MaterialTheme.colorScheme.surfaceContainer) {
                                 Column(Modifier.padding(14.dp)) {
                                     Text(m.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                                     m.lines.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

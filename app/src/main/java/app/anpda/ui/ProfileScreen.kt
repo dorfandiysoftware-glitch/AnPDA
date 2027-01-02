@@ -86,7 +86,7 @@ fun ProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                    Surface(shape = app.anpda.ui.Look.shape(28), color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
                         Row2(uid, info?.nick, onSignIn = onSignIn)
                     }
                 }
@@ -144,7 +144,7 @@ private fun Row2(uid: Long?, nick: String?, onSignIn: () -> Unit) {
 
 @Composable
 private fun Group(content: @Composable () -> Unit) {
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(shape = app.anpda.ui.Look.shape(24), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column { content() }
     }
 }

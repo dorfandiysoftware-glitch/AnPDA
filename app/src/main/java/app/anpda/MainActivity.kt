@@ -42,6 +42,7 @@ import app.anpda.ui.ArticleScreen
 import app.anpda.ui.AttachmentsScreen
 import app.anpda.ui.DevDbScreen
 import app.anpda.ui.EditProfileScreen
+import app.anpda.ui.glassBackdrop
 import app.anpda.ui.MentionsScreen
 import app.anpda.ui.ForumSettingsScreen
 import app.anpda.ui.MembersScreen
@@ -110,9 +111,12 @@ class MainActivity : ComponentActivity() {
             var mode by remember { mutableStateOf(store.themeMode) }
             var amoled by remember { mutableStateOf(store.amoled) }
             var dynamic by remember { mutableStateOf(store.dynamicColor) }
-            AnPdaTheme(mode, amoled, dynamic) {
-                var tab by rememberSaveable { mutableStateOf(Tab.News) }
-                val stack = remember { mutableStateListOf<Screen>() }
+            var style by remember { mutableStateOf(store.style) }
+            var tab by rememberSaveable { mutableStateOf(Tab.News) }
+            val stack = remember { mutableStateListOf<Screen>() }
+            // The whole tree is rebuilt when the style changes (shapes are read while composing); navigation state lives outside.
+            androidx.compose.runtime.key(style) {
+            AnPdaTheme(mode, amoled, dynamic, style) {
                 val pop = { stack.removeAt(stack.lastIndex); Unit }
                 val top = stack.lastOrNull()
 
@@ -147,6 +151,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                val glassRoot = if (style == app.anpda.ui.Style.GLASS) Modifier.glassBackdrop(app.anpda.ui.Look.dark) else Modifier
+                Box(Modifier.fillMaxSize().then(glassRoot)) {
                 CompositionLocalProvider(LocalLinkHandler provides route) {
                     Scaffold(
                         snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
@@ -232,7 +238,8 @@ class MainActivity : ComponentActivity() {
                                 )
                                 Screen.History -> HistoryScreen(onBack = pop, onOpenLink = route)
                                 Screen.Settings -> SettingsScreen(
-                                    mode = mode, amoled = amoled, dynamic = dynamic, store = store,
+                                    mode = mode, amoled = amoled, dynamic = dynamic, style = style, store = store,
+                                    onStyle = { style = it; store.style = it },
                                     onMode = { mode = it; store.themeMode = it },
                                     onAmoled = { amoled = it; store.amoled = it },
                                     onDynamic = { dynamic = it; store.dynamicColor = it },
@@ -259,6 +266,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                }
+            }
             }
         }
     }

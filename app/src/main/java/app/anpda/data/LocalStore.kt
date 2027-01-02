@@ -54,6 +54,10 @@ class LocalStore(ctx: Context) {
         get() = prefs.getBoolean("dynamic", true)
         set(v) = prefs.edit().putBoolean("dynamic", v).apply()
 
+    var style: String
+        get() = prefs.getString("style", "material") ?: "material"
+        set(v) = prefs.edit().putString("style", v).apply()
+
     var saveOffline: Boolean
         get() = prefs.getBoolean("save_offline", true)
         set(v) = prefs.edit().putBoolean("save_offline", v).apply()

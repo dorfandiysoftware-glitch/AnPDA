@@ -89,7 +89,7 @@ fun ArticleScreen(url: String, onBack: () -> Unit, onOpenWeb: (String) -> Unit) 
                         items(a.comments, key = { it.id }) { c ->
                             Card(
                                 Modifier.fillMaxWidth().padding(start = (minOf(c.level, 4) * 14).dp),
-                                shape = RoundedCornerShape(20.dp),
+                                shape = app.anpda.ui.Look.shape(20),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                             ) {
                                 Column(Modifier.padding(12.dp)) {

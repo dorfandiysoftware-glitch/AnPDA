@@ -69,7 +69,7 @@ fun ForumSettingsScreen(onBack: () -> Unit, vm: ForumSettingsViewModel = viewMod
                     }
                 }
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Surface(shape = app.anpda.ui.Look.shape(24), color = MaterialTheme.colorScheme.surfaceContainer) {
                         Column {
                             visible.forEach { fld ->
                                 if (fld.check) ListItem(

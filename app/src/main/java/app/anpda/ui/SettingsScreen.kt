@@ -44,7 +44,9 @@ fun SettingsScreen(
     mode: String,
     amoled: Boolean,
     dynamic: Boolean,
+    style: String,
     store: LocalStore,
+    onStyle: (String) -> Unit,
     onMode: (String) -> Unit,
     onAmoled: (Boolean) -> Unit,
     onDynamic: (Boolean) -> Unit,
@@ -64,6 +66,15 @@ fun SettingsScreen(
                 options.forEachIndexed { i, (key, label) ->
                     SegmentedButton(selected = mode == key, onClick = { onMode(key) }, shape = SegmentedButtonDefaults.itemShape(i, options.size)) {
                         Text(stringResource(label))
+                    }
+                }
+            }
+            Header(R.string.settings_style)
+            val styles = listOf(Style.MATERIAL to R.string.style_material, Style.GLASS to R.string.style_glass, Style.METRO to R.string.style_metro)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)) {
+                styles.forEachIndexed { i, (key, label) ->
+                    SegmentedButton(selected = style == key, onClick = { onStyle(key) }, shape = SegmentedButtonDefaults.itemShape(i, styles.size)) {
+                        Text(stringResource(label), maxLines = 1)
                     }
                 }
             }
@@ -90,7 +101,7 @@ private fun Header(res: Int) {
 
 @Composable
 private fun Card(content: @Composable () -> Unit) {
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) { Column { content() } }
+    Surface(shape = app.anpda.ui.Look.shape(24), color = MaterialTheme.colorScheme.surfaceContainer) { Column { content() } }
 }
 
 /** Material 3 Expressive switch: the thumb carries a check mark when on. */

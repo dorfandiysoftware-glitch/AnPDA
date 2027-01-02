@@ -144,7 +144,7 @@ fun QmsChatScreen(mid: Long, tid: Long, title: String, onBack: () -> Unit, onOpe
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
                             Surface(
                                 modifier = Modifier.fillMaxWidth(0.85f),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = app.anpda.ui.Look.shape(18),
                                 color = if (m.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                                 contentColor = if (m.mine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                             ) {
@@ -167,7 +167,7 @@ fun QmsChatScreen(mid: Long, tid: Long, title: String, onBack: () -> Unit, onOpe
                 OutlinedTextField(
                     draft, { draft = it }, modifier = Modifier.weight(1f), maxLines = 5,
                     placeholder = { Text(stringResource(R.string.qms_message)) },
-                    shape = RoundedCornerShape(24.dp),
+                    shape = app.anpda.ui.Look.shape(24),
                 )
                 IconButton(enabled = !vm.sending && draft.isNotBlank(), onClick = { vm.send(draft) { draft = "" } }) {
                     Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.qms_send))

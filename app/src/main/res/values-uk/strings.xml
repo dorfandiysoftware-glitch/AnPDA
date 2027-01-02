@@ -110,4 +110,8 @@
     <string name="news_filter_all">Усі</string>
     <string name="news_filter_unread">Непрочитані</string>
     <string name="news_filter_read">Прочитані</string>
+    <string name="settings_style">Стиль</string>
+    <string name="style_material">Material</string>
+    <string name="style_glass">Liquid Glass</string>
+    <string name="style_metro">Metro</string>
 </resources>

@@ -46,7 +46,7 @@ fun MentionsScreen(onBack: () -> Unit, onOpenLink: (String) -> Unit, vm: Mention
                 Text(stringResource(R.string.mentions_empty), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(s.value.items, key = { it.url }) { m ->
-                    Surface(Modifier.fillMaxWidth().clickable { onOpenLink(m.url) }, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Surface(Modifier.fillMaxWidth().clickable { onOpenLink(m.url) }, shape = app.anpda.ui.Look.shape(20), color = MaterialTheme.colorScheme.surfaceContainer) {
                         Column(Modifier.padding(14.dp)) {
                             Text(m.title, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             if (m.note.isNotEmpty()) Text(m.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))

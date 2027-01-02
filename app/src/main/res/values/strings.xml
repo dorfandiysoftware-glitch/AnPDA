@@ -110,4 +110,8 @@
     <string name="news_filter_all">All</string>
     <string name="news_filter_unread">Unread</string>
     <string name="news_filter_read">Read</string>
+    <string name="settings_style">Style</string>
+    <string name="style_material">Material</string>
+    <string name="style_glass">Liquid Glass</string>
+    <string name="style_metro">Metro</string>
 </resources>

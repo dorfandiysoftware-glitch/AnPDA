@@ -60,7 +60,7 @@ fun UserScreen(id: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
                         }
                     }
                     items(u.sections) { sec ->
-                        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                        Surface(Modifier.fillMaxWidth(), shape = app.anpda.ui.Look.shape(24), color = MaterialTheme.colorScheme.surfaceContainer) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (sec.title.isNotEmpty()) Text(sec.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                                 sec.items.forEach { it ->

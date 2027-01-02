@@ -44,7 +44,7 @@ fun AttachmentsScreen(onBack: () -> Unit, onOpenLink: (String) -> Unit, vm: Atta
             is Load.Data -> if (s.value.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) { Text(stringResource(R.string.attach_empty)) }
             else LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(s.value, key = { it.url }) { a ->
-                    Surface(Modifier.fillMaxWidth().clickable { Downloads.enqueue(a.url, a.name) }, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Surface(Modifier.fillMaxWidth().clickable { Downloads.enqueue(a.url, a.name) }, shape = app.anpda.ui.Look.shape(20), color = MaterialTheme.colorScheme.surfaceContainer) {
                         Column(Modifier.padding(14.dp)) {
                             Text(a.name, style = MaterialTheme.typography.titleSmall)
                             Text(a.size, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

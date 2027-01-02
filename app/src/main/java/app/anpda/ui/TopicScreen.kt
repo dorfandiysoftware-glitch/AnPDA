@@ -134,7 +134,7 @@ fun TopicScreen(topicId: Int, startOffset: Int?, postId: Long?, view: String?, o
 internal fun PostCard(p: Post, onClick: (() -> Unit)? = null) {
     Card(
         if (onClick != null) Modifier.fillMaxWidth().padding(horizontal = 8.dp).clickable(onClick = onClick) else Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = app.anpda.ui.Look.shape(20),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(12.dp)) {
@@ -176,7 +176,7 @@ internal fun Blocks(blocks: List<Block>, modifier: Modifier = Modifier) {
                 is Block.Image -> PostImage(b)
                 is Block.File -> FileChip(b)
                 is Block.Quote -> Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    Modifier.fillMaxWidth().clip(app.anpda.ui.Look.shape(12))
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -186,7 +186,7 @@ internal fun Blocks(blocks: List<Block>, modifier: Modifier = Modifier) {
                 is Block.Spoiler -> {
                     var open by remember { mutableStateOf(false) }
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        Modifier.fillMaxWidth().clip(app.anpda.ui.Look.shape(12))
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh).animateContentSize(),
                     ) {
                         Text(
@@ -201,7 +201,7 @@ internal fun Blocks(blocks: List<Block>, modifier: Modifier = Modifier) {
                     b.text,
                     fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    modifier = Modifier.fillMaxWidth().clip(app.anpda.ui.Look.shape(12))
                         .background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(10.dp),
                 )
             }
@@ -255,7 +255,7 @@ private fun PostImage(b: Block.Image) {
         contentDescription = null,
         contentScale = ContentScale.FillWidth,
         onError = { if (full != null) failed = true },
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { (b.fullUrl ?: b.url).let { runCatching { uri.openUri(it) } } },
+        modifier = Modifier.fillMaxWidth().clip(app.anpda.ui.Look.shape(12)).clickable { (b.fullUrl ?: b.url).let { runCatching { uri.openUri(it) } } },
     )
 }
 
@@ -263,7 +263,7 @@ private fun PostImage(b: Block.Image) {
 private fun FileChip(b: Block.File) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = app.anpda.ui.Look.shape(12),
         color = MaterialTheme.colorScheme.secondaryContainer,
         modifier = Modifier.clickable { app.anpda.data.Downloads.enqueue(b.url, b.name) },
     ) {

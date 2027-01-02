@@ -110,7 +110,7 @@ fun NewsScreen(onOpenArticle: (String) -> Unit, onOpenWeb: (String) -> Unit, vm:
                     items(shown, key = { it.url }) { n ->
                         Card(
                             Modifier.fillMaxWidth().alpha(if (n.url in read && vm.filter == NewsFilter.All) 0.6f else 1f).clickable { onOpenArticle(n.url) },
-                            shape = RoundedCornerShape(24.dp),
+                            shape = app.anpda.ui.Look.shape(24),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                         ) {
                             Column {
