@@ -32,11 +32,18 @@ jobs:
         run: |
           # A permanent key comes from repository secrets (KEYSTORE_B64 + KEYSTORE_PASSWORD) so updates install over each other.
           # Without them a throw-away key is used: the APK installs, but updating needs an uninstall first.
+          PASS=""
           if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
-            echo "$KEYSTORE_B64" | tr -d " \r\n" | base64 -d > "$RUNNER_TEMP/anpda.jks"
+            echo "$KEYSTORE_B64" | tr -d " \r\n" | base64 -d > "$RUNNER_TEMP/anpda.jks" || true
             PASS="$(printf %s "$KEYSTORE_PASS" | tr -d " \r\n")"
-          else
-            echo "::warning::KEYSTORE_B64 is not set: release is signed with a throw-away key"
+            if ! keytool -list -keystore "$RUNNER_TEMP/anpda.jks" -storepass "$PASS" -alias anpda >/dev/null 2>&1; then
+              echo "::error::KEYSTORE_B64 / KEYSTORE_PASSWORD secrets do not open the key (wrong password or truncated base64): falling back to a throw-away key"
+              PASS=""
+            fi
+          fi
+          if [ -z "$PASS" ]; then
+            echo "::warning::permanent signing key is not available: release is signed with a throw-away key"
+            rm -f "$RUNNER_TEMP/anpda.jks"
             PASS="$(openssl rand -hex 16)"
             keytool -genkeypair -keystore "$RUNNER_TEMP/anpda.jks" -storepass "$PASS" -keypass "$PASS" \
               -alias anpda -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=AnPDA"
