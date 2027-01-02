@@ -63,6 +63,7 @@ fun ProfileScreen(
     onOpenDownloads: () -> Unit,
     onOpenMembers: () -> Unit,
     onOpenForumSettings: () -> Unit,
+    onEditProfile: () -> Unit,
     onOpenFiles: () -> Unit,
     onOpenLink: (String) -> Unit,
     onSignIn: () -> Unit,
@@ -89,6 +90,7 @@ fun ProfileScreen(
                 }
                 if (uid != null) item {
                     Group {
+                        MenuRow(Icons.Filled.Edit, R.string.profile_edit, onEditProfile)
                         MenuRow(Icons.Filled.Edit, R.string.profile_forum_settings, onOpenForumSettings)
                         MenuRow(Icons.Filled.AccountCircle, R.string.profile_view) { onOpenLink("$F?showuser=$uid") }
                     }

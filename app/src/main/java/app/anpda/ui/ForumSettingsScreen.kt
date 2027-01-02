@@ -94,7 +94,7 @@ fun ForumSettingsScreen(onBack: () -> Unit, vm: ForumSettingsViewModel = viewMod
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Dropdown(f: FormField, value: String, onPick: (String) -> Unit) {
+internal fun Dropdown(f: FormField, value: String, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(open, { open = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         OutlinedTextField(

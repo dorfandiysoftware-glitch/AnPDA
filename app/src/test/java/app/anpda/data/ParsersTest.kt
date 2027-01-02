@@ -259,6 +259,25 @@ class ParsersTest {
         assertEquals("3", r.likes); assertEquals("2", r.dislikes); assertEquals(listOf("Screen" to "Great"), r.ratings)
     }
 
+    @Test fun profileEditForm() {
+        val doc = org.jsoup.Jsoup.parse("""<form action="https://4pda.to/forum/index.php?showuser=9" method="POST"><input type="hidden" name="action" value="save" />
+            <label class="u-note"><textarea maxlength="300" name="signature" placeholder="hint"></textarea></label>
+            <ul class="info-list"><li><span class="title">E-mail:</span><div class="area"><input type="text" name="email" disabled="disabled" value="x@example.org"/></div></li>
+            <li><span class="title"> Sex: </span><div class="area"><select name="gender"><option value="">none</option><option value="male" selected="selected">M</option></select></div></li>
+            <li><span class="title">City:</span><div class="area"><input type="text" name="city" value="Kyiv" maxlength="100"/></div></li>
+            <li id="c"><label class="title" for="t"> Telegram: </label><div class="area"><input type="text" id="t" name="contact-tg" value="@me"/></div></li></ul>
+            <textarea maxlength="500" name="about">line1
+line2</textarea></form>""", "https://4pda.to/forum/index.php?showuser=9")
+        val f = Parsers.profileEditForm(doc)!!
+        assertEquals("https://4pda.to/forum/index.php?showuser=9", f.action)
+        assertEquals(listOf("action", "signature", "gender", "city", "contact-tg", "about"), f.fields.map { it.name })
+        assertEquals("save", f.fields[0].value); assertEquals("hidden", f.fields[0].submit)
+        assertEquals("male", f.fields[2].value)
+        assertEquals("Kyiv", f.fields[3].value); assertEquals("100", f.fields[3].desc)
+        assertEquals("Telegram", f.fields[4].label)
+        assertEquals("line1\nline2", f.fields[5].value); assertEquals("multi", f.fields[5].submit)
+    }
+
     @Test fun userProfile() {
         val doc = org.jsoup.Jsoup.parse("""<ul><li><div class="user-box"><div class="photo"><img src="/s/a.jpg"></div><h1>Invented</h1><span class="title">Rank</span><h2><span>Member</span></h2></div>
             <ul class="info-list"><li><span class="title">Registered:</span><div class="area">01.01.30</div></li></ul>

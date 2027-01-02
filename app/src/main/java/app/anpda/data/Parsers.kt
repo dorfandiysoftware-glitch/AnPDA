@@ -470,6 +470,29 @@ object Parsers {
         return SettingsForm(f.absUrl("action").ifEmpty { "https://4pda.to/forum/index.php?act=usercp&action=forum-settings" }, fields)
     }
 
+    /**
+     * The profile edit form on the signed-in user's own showuser page: hidden fields (kept as-is), text fields, text areas
+     * and selects. Text fields carry their max length in `desc`; submit is "hidden", "text" or "multi".
+     */
+    fun profileEditForm(doc: Document): SettingsForm? {
+        val f = doc.select("form").firstOrNull { it.selectFirst("input[name=action][value=save]") != null && it.selectFirst("[name=signature], [name=about]") != null } ?: return null
+        val fields = f.select("input[type=hidden][name], input[type=text][name]:not([disabled]), textarea[name], select[name]").map { el ->
+            val name = el.attr("name")
+            val title = el.closest("li")?.selectFirst("label.title, span.title")?.text()?.trim()?.removeSuffix(":")?.trim()
+            val label = title?.takeIf { it.isNotEmpty() } ?: el.attr("placeholder")
+            when {
+                el.tagName() == "select" -> {
+                    val opts = el.select("option").map { FormOption(it.attr("value"), it.text().trim()) }
+                    FormField(name, false, label, "", opts, el.selectFirst("option[selected]")?.attr("value") ?: opts.firstOrNull()?.value.orEmpty(), "")
+                }
+                el.tagName() == "textarea" -> FormField(name, false, label, el.attr("maxlength"), emptyList(), el.wholeText().trim(), "multi")
+                el.attr("type") == "hidden" -> FormField(name, false, "", "", emptyList(), el.attr("value"), "hidden")
+                else -> FormField(name, false, label, el.attr("maxlength"), emptyList(), el.attr("value"), "text")
+            }
+        }
+        return SettingsForm(f.absUrl("action").ifEmpty { doc.location() }, fields)
+    }
+
     /** My attached files (act=attach&code=showuser): name, size and where each is used. */
     fun attachments(doc: Document): List<AttachRow> = doc.select("#ucpcontent table.ipbtable tr").mapNotNull { tr ->
         val tds = tr.select("> td")

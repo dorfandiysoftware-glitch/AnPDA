@@ -445,6 +445,38 @@ class ForumSettingsViewModel : ViewModel() {
     }
 }
 
+class EditProfileViewModel : ViewModel() {
+    var state by mutableStateOf<Load<app.anpda.data.SettingsForm>>(Load.Loading)
+        private set
+    val values = mutableStateMapOf<String, String>()
+    var saving by mutableStateOf(false)
+        private set
+    var result by mutableStateOf<Boolean?>(null)
+
+    init { load() }
+
+    fun load() {
+        state = Load.Loading
+        viewModelScope.launch {
+            state = runCatching {
+                val id = app.anpda.data.Session.memberId() ?: error("Sign in first")
+                Parsers.profileEditForm(Http.document("$BASE?showuser=$id"))?.also { f -> f.fields.forEach { values[it.name] = it.value } } ?: error("Profile form not found (sign in first)")
+            }.fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
+        }
+    }
+
+    fun save() {
+        val f = (state as? Load.Data)?.value ?: return
+        saving = true
+        viewModelScope.launch {
+            val body = LinkedHashMap<String, String>()
+            f.fields.forEach { body[it.name] = values[it.name] ?: it.value }
+            result = runCatching { Http.post(f.action, body) }.isSuccess
+            saving = false
+        }
+    }
+}
+
 class AttachmentsViewModel : ViewModel() {
     var state by mutableStateOf<Load<List<app.anpda.data.AttachRow>>>(Load.Loading)
         private set

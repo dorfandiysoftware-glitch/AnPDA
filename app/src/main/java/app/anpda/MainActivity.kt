@@ -40,6 +40,7 @@ import app.anpda.ui.AnPdaTheme
 import app.anpda.ui.ArticleScreen
 import app.anpda.ui.AttachmentsScreen
 import app.anpda.ui.DevDbScreen
+import app.anpda.ui.EditProfileScreen
 import app.anpda.ui.ForumSettingsScreen
 import app.anpda.ui.MembersScreen
 import app.anpda.ui.UserScreen
@@ -88,6 +89,7 @@ sealed interface Screen {
     data class PostSearch(val url: String) : Screen
     data object Members : Screen
     data object ForumSettings : Screen
+    data object EditProfile : Screen
     data object Files : Screen
     data class User(val id: Long) : Screen
     data object Downloads : Screen
@@ -171,6 +173,7 @@ class MainActivity : ComponentActivity() {
                                         onOpenDownloads = { stack += Screen.Downloads },
                                         onOpenMembers = { stack += Screen.Members },
                                         onOpenForumSettings = { stack += Screen.ForumSettings },
+                                        onEditProfile = { stack += Screen.EditProfile },
                                         onOpenFiles = { stack += Screen.Files },
                                         onOpenLink = route,
                                         onSignIn = { stack += Screen.Login },
@@ -222,6 +225,7 @@ class MainActivity : ComponentActivity() {
                                 is Screen.User -> UserScreen(id = top.id, onBack = pop, onOpen = route)
                                 Screen.Members -> MembersScreen(onBack = pop, onOpenUser = { stack += Screen.User(it) })
                                 Screen.ForumSettings -> ForumSettingsScreen(onBack = pop)
+                                Screen.EditProfile -> EditProfileScreen(onBack = pop)
                                 Screen.Files -> AttachmentsScreen(onBack = pop, onOpenLink = route)
                                 is Screen.PostSearch -> SearchScreen(
                                     onBack = pop,
