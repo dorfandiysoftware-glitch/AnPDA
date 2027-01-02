@@ -33,8 +33,8 @@ jobs:
           # A permanent key comes from repository secrets (KEYSTORE_B64 + KEYSTORE_PASSWORD) so updates install over each other.
           # Without them a throw-away key is used: the APK installs, but updating needs an uninstall first.
           if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/anpda.jks"
-            PASS="$KEYSTORE_PASS"
+            echo "$KEYSTORE_B64" | tr -d " \r\n" | base64 -d > "$RUNNER_TEMP/anpda.jks"
+            PASS="$(printf %s "$KEYSTORE_PASS" | tr -d " \r\n")"
           else
             echo "::warning::KEYSTORE_B64 is not set: release is signed with a throw-away key"
             PASS="$(openssl rand -hex 16)"
