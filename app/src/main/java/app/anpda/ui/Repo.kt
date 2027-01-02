@@ -385,7 +385,7 @@ class UserViewModel(private val id: Long) : ViewModel() {
     fun load() {
         state = Load.Loading
         viewModelScope.launch {
-            state = runCatching { Parsers.userProfile(Http.document("$BASE?showuser=$id")) ?: error("Profile not found") }
+            state = runCatching { (Parsers.userProfile(Http.document("$BASE?showuser=$id")) ?: error("Profile not found")).also { app.anpda.data.Avatars.remember(id, it.avatar) } }
                 .fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
         }
     }
