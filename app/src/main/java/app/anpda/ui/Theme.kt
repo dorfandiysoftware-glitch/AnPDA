@@ -120,7 +120,8 @@ private fun metroScheme(dark: Boolean): ColorScheme = if (dark) darkColorScheme(
     surfaceContainerHigh = Color(0xFFDADADA), surfaceContainerHighest = Color(0xFFCFCFCF),
 )
 
-private val MetroShapes = Shapes(RectangleShape, RectangleShape, RectangleShape, RectangleShape, RectangleShape)
+private val Square = RoundedCornerShape(0.dp)
+private val MetroShapes = Shapes(Square, Square, Square, Square, Square)
 
 /** Segoe-like: thin large headings. */
 private fun metroTypography(): Typography {
