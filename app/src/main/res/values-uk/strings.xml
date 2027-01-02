@@ -100,4 +100,14 @@
     <string name="edit_about">Про себе</string>
     <string name="edit_website">Сайт</string>
     <string name="download_open_list">Відкрити завантаження</string>
+    <string name="profile_mentions">Згадки</string>
+    <string name="mentions_empty">Вас ще ніхто не згадував</string>
+    <string name="news_sec_front">Новини</string>
+    <string name="news_sec_reviews">Огляди</string>
+    <string name="news_sec_games">Ігри</string>
+    <string name="news_sec_articles">Статті</string>
+    <string name="news_sec_software">Софт</string>
+    <string name="news_filter_all">Усі</string>
+    <string name="news_filter_unread">Непрочитані</string>
+    <string name="news_filter_read">Прочитані</string>
 </resources>

@@ -216,7 +216,23 @@ class SearchViewModel : ViewModel() {
     }
 }
 
+enum class NewsFilter { All, Unread, Read }
+
+/** Site sections that list articles in the same way as the front page ("" is the front page). */
+enum class NewsSection(val path: String) { Front(""), Reviews("reviews"), Games("games"), Articles("articles"), Software("software") }
+
 class NewsViewModel : ViewModel() {
+    var filter by mutableStateOf(NewsFilter.All)
+    var section by mutableStateOf(NewsSection.Front)
+        private set
+
+    fun pick(s: NewsSection) { if (s != section) { section = s; refresh() } }
+
+    private fun pageUrl(n: Int) = when {
+        section.path.isEmpty() -> if (n == 1) "https://4pda.to/" else "https://4pda.to/page/$n/"
+        else -> if (n == 1) "https://4pda.to/${section.path}/" else "https://4pda.to/${section.path}/page/$n/"
+    }
+
     var items by mutableStateOf<List<NewsItem>>(emptyList())
         private set
     var state by mutableStateOf<Load<Unit>>(Load.Loading)
@@ -238,7 +254,7 @@ class NewsViewModel : ViewModel() {
         loadingMore = true
         val next = page + 1
         viewModelScope.launch {
-            runCatching { Parsers.news(Http.document(if (next == 1) "https://4pda.to/" else "https://4pda.to/page/$next/")) }
+            runCatching { Parsers.news(Http.document(pageUrl(next))) }
                 .onSuccess { r ->
                     page = next; pages = r.pages
                     items = (items + r.items).distinctBy { it.url }
@@ -473,6 +489,20 @@ class EditProfileViewModel : ViewModel() {
             f.fields.forEach { body[it.name] = values[it.name] ?: it.value }
             result = runCatching { Http.post(f.action, body) }.isSuccess
             saving = false
+        }
+    }
+}
+
+class MentionsViewModel : ViewModel() {
+    var state by mutableStateOf<Load<app.anpda.data.MentionsPage>>(Load.Loading)
+        private set
+
+    init { load() }
+
+    fun load() {
+        state = Load.Loading
+        viewModelScope.launch {
+            state = runCatching { Parsers.mentions(Http.document("$BASE?act=mentions")) }.fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
         }
     }
 }

@@ -493,6 +493,20 @@ object Parsers {
         return SettingsForm(f.absUrl("action").ifEmpty { doc.location() }, fields)
     }
 
+    /**
+     * Mentions (act=mentions). Only the empty page has been seen, so rows are read generically: every table row that links
+     * to a topic becomes an entry (first topic link = title, the row's own text = note).
+     */
+    fun mentions(doc: Document): MentionsPage {
+        val items = doc.select("table.ipbtable tr").mapNotNull { tr ->
+            val a = tr.select("a[href*=showtopic]").firstOrNull { it.text().isNotBlank() } ?: return@mapNotNull null
+            val post = tr.select("a[href*=findpost], a[href*=view=findpost]").firstOrNull()?.absUrl("href")
+            MentionRow(a.text().trim(), post ?: a.absUrl("href"), tr.text().trim().removePrefix(a.text().trim()).trim().take(240))
+        }.distinctBy { it.url }
+        val empty = doc.select("table.ipbtable td.row1[colspan]").firstOrNull()?.text()?.trim()?.ifEmpty { null }
+        return MentionsPage(items, if (items.isEmpty()) empty else null)
+    }
+
     /** My attached files (act=attach&code=showuser): name, size and where each is used. */
     fun attachments(doc: Document): List<AttachRow> = doc.select("#ucpcontent table.ipbtable tr").mapNotNull { tr ->
         val tds = tr.select("> td")

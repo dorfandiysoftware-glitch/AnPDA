@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -75,14 +76,40 @@ fun NewsScreen(onOpenArticle: (String) -> Unit, onOpenWeb: (String) -> Unit, vm:
                 IconButton(onClick = { onOpenWeb("https://4pda.to/") }) { Icon(Icons.Filled.Language, stringResource(R.string.open_web)) }
             },
         )
+        androidx.compose.foundation.lazy.LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(NewsSection.entries) { sec ->
+                androidx.compose.material3.FilterChip(vm.section == sec, { vm.pick(sec) }, label = {
+                    Text(stringResource(when (sec) {
+                        NewsSection.Front -> R.string.news_sec_front
+                        NewsSection.Reviews -> R.string.news_sec_reviews
+                        NewsSection.Games -> R.string.news_sec_games
+                        NewsSection.Articles -> R.string.news_sec_articles
+                        NewsSection.Software -> R.string.news_sec_software
+                    }))
+                })
+            }
+        }
+        androidx.compose.foundation.lazy.LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(NewsFilter.entries) { f ->
+                androidx.compose.material3.FilterChip(vm.filter == f, { vm.filter = f }, label = {
+                    Text(stringResource(when (f) { NewsFilter.All -> R.string.news_filter_all; NewsFilter.Unread -> R.string.news_filter_unread; NewsFilter.Read -> R.string.news_filter_read }))
+                })
+            }
+        }
         when (val s = vm.state) {
             Load.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
             is Load.Error -> ErrorBox(s.message, vm::refresh)
             is Load.Data -> {
+                val read = app.anpda.data.ReadNews.urls
+                val shown = when (vm.filter) {
+                    NewsFilter.All -> vm.items
+                    NewsFilter.Unread -> vm.items.filter { it.url !in read }
+                    NewsFilter.Read -> vm.items.filter { it.url in read }
+                }
                 LazyColumn(Modifier.fillMaxSize(), state = listState, verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp)) {
-                    items(vm.items, key = { it.url }) { n ->
+                    items(shown, key = { it.url }) { n ->
                         Card(
-                            Modifier.fillMaxWidth().clickable { onOpenArticle(n.url) },
+                            Modifier.fillMaxWidth().alpha(if (n.url in read && vm.filter == NewsFilter.All) 0.6f else 1f).clickable { onOpenArticle(n.url) },
                             shape = RoundedCornerShape(24.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                         ) {
@@ -105,7 +132,7 @@ fun NewsScreen(onOpenArticle: (String) -> Unit, onOpenWeb: (String) -> Unit, vm:
                         }
                     }
                     item(key = "more") {
-                        LaunchedEffect(vm.items.size) { vm.loadNext() }
+                        LaunchedEffect(vm.items.size, vm.filter) { vm.loadNext() }
                         Box(Modifier.fillMaxWidth().padding(12.dp), Alignment.Center) { if (vm.loadingMore) LoadingIndicator() }
                     }
                 }

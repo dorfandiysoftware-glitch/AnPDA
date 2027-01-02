@@ -170,3 +170,6 @@ data class FormOption(val value: String, val label: String)
 data class FormField(val name: String, val check: Boolean, val label: String, val desc: String, val options: List<FormOption>, val value: String, val submit: String)
 data class SettingsForm(val action: String, val fields: List<FormField>)
 data class AttachRow(val name: String, val url: String, val size: String, val place: String, val placeUrl: String?)
+
+data class MentionRow(val title: String, val url: String, val note: String)
+data class MentionsPage(val items: List<MentionRow>, val emptyText: String?)

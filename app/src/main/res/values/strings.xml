@@ -100,4 +100,14 @@
     <string name="edit_about">About me</string>
     <string name="edit_website">Website</string>
     <string name="download_open_list">Open downloads</string>
+    <string name="profile_mentions">Mentions</string>
+    <string name="mentions_empty">Nobody has mentioned you yet</string>
+    <string name="news_sec_front">News</string>
+    <string name="news_sec_reviews">Reviews</string>
+    <string name="news_sec_games">Games</string>
+    <string name="news_sec_articles">Articles</string>
+    <string name="news_sec_software">Software</string>
+    <string name="news_filter_all">All</string>
+    <string name="news_filter_unread">Unread</string>
+    <string name="news_filter_read">Read</string>
 </resources>

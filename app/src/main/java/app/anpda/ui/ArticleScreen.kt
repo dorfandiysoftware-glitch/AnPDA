@@ -54,7 +54,7 @@ fun ArticleScreen(url: String, onBack: () -> Unit, onOpenWeb: (String) -> Unit) 
     var marked by remember { mutableStateOf(store.isBookmarked(url)) }
     val loader = rememberImageLoader()
     val s = vm.state
-    LaunchedEffect(s) { if (s is Load.Data) store.addHistory(s.value.title, url) }
+    LaunchedEffect(s) { if (s is Load.Data) { store.addHistory(s.value.title, url); app.anpda.data.ReadNews.mark(url) } }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },

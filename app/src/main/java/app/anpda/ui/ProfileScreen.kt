@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.People
@@ -64,6 +65,7 @@ fun ProfileScreen(
     onOpenMembers: () -> Unit,
     onOpenForumSettings: () -> Unit,
     onEditProfile: () -> Unit,
+    onOpenMentions: () -> Unit,
     onOpenFiles: () -> Unit,
     onOpenLink: (String) -> Unit,
     onSignIn: () -> Unit,
@@ -97,6 +99,7 @@ fun ProfileScreen(
                 }
                 item {
                     Group {
+                        MenuRow(Icons.Filled.AlternateEmail, R.string.profile_mentions, onOpenMentions)
                         MenuRow(Icons.Filled.Forum, R.string.menu_forum, onOpenForums)
                         MenuRow(Icons.Filled.Search, R.string.search, onOpenSearch)
                         MenuRow(Icons.Filled.People, R.string.profile_users, onOpenMembers)
