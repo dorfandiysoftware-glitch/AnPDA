@@ -52,15 +52,22 @@ object Parsers {
         val dateEl = p.selectFirst(".post_date")
         val date = dateEl?.text()?.substringBefore('|')?.trim().orEmpty()
         val number = dateEl?.selectFirst("a")?.text()?.trim().orEmpty()
-        // The name link; the drop-down's own "Профиль" entry also points to showuser, so skip anything inside the menu.
-        val nick = p.select(".post_nick a[href*=showuser]").firstOrNull { a -> a.parents().none { it.hasClass("dropdown-menu") } && a.text().isNotBlank() }
-            ?: p.selectFirst(".post_nick a[href*=showuser]")
+        // The name link; the drop-down's own "Профиль" entry also points to showuser, so skip the menu and that label.
+        val menuWords = setOf("профиль", "профіль", "profile")
+        val anchors = p.select(".post_nick a[href*=showuser]")
+        val nick = anchors.firstOrNull { it.hasAttr("data-av") || it.attr("data-toggle") == "dropdown" }
+            ?: anchors.firstOrNull { a -> a.parents().none { it.hasClass("dropdown-menu") } && a.text().trim().lowercase() !in menuWords && a.text().isNotBlank() }
+            ?: anchors.firstOrNull()
+        val nickBox = p.selectFirst(".post_nick")?.clone()?.also { it.select("ul, .dropdown-menu").remove() }
+        var author = nick?.ownText()?.trim().orEmpty()
+        if (author.isEmpty() || author.lowercase() in menuWords) author = nick?.text()?.trim().orEmpty()
+        if (author.isEmpty() || author.lowercase() in menuWords) author = nickBox?.text()?.trim().orEmpty()
         val body = p.selectFirst(".post_body") ?: return null
         return Post(
             id = id,
             number = number,
             date = date,
-            author = (nick?.ownText()?.trim()?.ifEmpty { null } ?: nick?.text()?.trim() ?: p.selectFirst(".post_nick")?.text()?.trim()).orEmpty(),
+            author = author,
             authorId = nick?.attr("href")?.let { userId.find(it)?.groupValues?.get(1)?.toLongOrNull() },
             group = p.selectFirst(".post_user_info")?.text()?.trim().orEmpty(),
             rep = p.selectFirst("[data-member-rep]")?.text()?.trim(),
