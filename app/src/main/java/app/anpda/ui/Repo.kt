@@ -460,7 +460,7 @@ class EditProfileViewModel : ViewModel() {
         viewModelScope.launch {
             state = runCatching {
                 val id = app.anpda.data.Session.memberId() ?: error("Sign in first")
-                Parsers.profileEditForm(Http.document("$BASE?showuser=$id"))?.also { f -> f.fields.forEach { values[it.name] = it.value } } ?: error("Profile form not found (sign in first)")
+                Parsers.profileEditForm(Http.document("$BASE?showuser=$id&action=edit"))?.also { f -> f.fields.forEach { values[it.name] = it.value } } ?: error("Profile form not found (sign in first)")
             }.fold({ Load.Data(it) }, { Load.Error(it.message ?: "Error") })
         }
     }
