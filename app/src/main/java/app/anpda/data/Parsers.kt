@@ -198,7 +198,7 @@ object Parsers {
         val art = doc.selectFirst("div.article") ?: return null
         val header = art.selectFirst("> .article-header")
         val title = header?.selectFirst("h1")?.text()?.trim().orEmpty().ifEmpty { doc.title().removeSuffix(" - 4PDA") }
-        val wrapper = Element("div")
+        val wrapper = Element(org.jsoup.parser.Tag.valueOf("div"), doc.baseUri())
         var after = false
         for (c in art.children()) {
             if (c.hasClass("article-header")) { after = true; continue }
@@ -408,7 +408,7 @@ object Parsers {
         for (li in top.children().filter { it.tagName() == "li" }) {
             val items = mutableListOf<UserItem>()
             if (li.selectFirst(".user-box") != null) {
-                walk(Element("div").also { d -> li.children().filter { it.tagName() == "ul" && it.hasClass("info-list") }.forEach { d.appendChild(it.clone()) } }, items)
+                walk(Element(org.jsoup.parser.Tag.valueOf("div"), doc.baseUri()).also { d -> li.children().filter { it.tagName() == "ul" && it.hasClass("info-list") }.forEach { d.appendChild(it.clone()) } }, items)
                 li.selectFirst(".u-note")?.let { n ->
                     textWithBreaks(n).takeIf { it.isNotEmpty() }?.let { items += UserItem.Text(it) }
                     n.select("a[href]").forEach { a -> if (a.text().isNotBlank()) items += UserItem.Link(a.text().trim(), a.absUrl("href")) }
@@ -418,7 +418,7 @@ object Parsers {
             }
             val title = li.selectFirst(".heading h2")?.text()?.trim() ?: continue
             if (title in skip) continue
-            val holder = Element("div")
+            val holder = Element(org.jsoup.parser.Tag.valueOf("div"), doc.baseUri())
             li.children().filter { !(it.hasClass("heading") && it === li.selectFirst(".heading")) }.forEach { holder.appendChild(it.clone()) }
             walk(holder, items)
             if (items.isNotEmpty()) sections += UserSection(title, items)
