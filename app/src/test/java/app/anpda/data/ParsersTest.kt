@@ -270,6 +270,7 @@ class ParsersTest {
               <div class="heading top-margin"><h2>Curated</h2></div><ul class="cur-topics"><li><a href="/forum/index.php?showtopic=8">Club topic</a></li></ul></li>
             <li><div class="heading"><h2>Awards</h2></div><a class="showuser-reward" href="/forum/index.php?showtopic=1"><span class="reward-img"><img src="/s/r.png"><div class="reward-count">2</div></span><span class="reward-text"><h3 class="reward-title">Medal</h3><div class="reward-desc">For work</div><div class="reward-date">01.01.30</div></span></a></li></ul>""", "https://4pda.to/forum/index.php?showuser=9")
         val u = Parsers.userProfile(doc)!!
+        val dump = u.sections.toString()
         assertEquals("Invented", u.name); assertEquals("Member", u.group); assertEquals("Rank", u.status)
         val top = u.sections[0].items
         assertEquals(UserItem.Row("Registered:", "01.01.30", null), top[0])
@@ -277,7 +278,7 @@ class ParsersTest {
         assert("Motto" in note && "Line two" in note && "4" !in note.replace("Line two", "")) { note }
         val personal = u.sections[1].items
         assertEquals(UserItem.Head("Contacts"), personal[1])
-        assertEquals(UserItem.Link("QMS", "https://4pda.to/forum/index.php?act=qms&mid=9"), personal[2])
+        assertEquals(dump, UserItem.Link("QMS", "https://4pda.to/forum/index.php?act=qms&mid=9"), personal[2])
         assertEquals(UserItem.Link("Acme 1", "https://4pda.to/devdb/acme_1"), personal.last())
         val stats = u.sections[2].items
         assertEquals(UserItem.Head("Forum"), stats[0])
