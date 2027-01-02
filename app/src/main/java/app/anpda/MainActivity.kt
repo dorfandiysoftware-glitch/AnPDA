@@ -1,5 +1,6 @@
 package app.anpda
 
+import kotlinx.coroutines.launch
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -132,8 +133,21 @@ class MainActivity : ComponentActivity() {
                 // Pages the app cannot show natively go to the system browser, and only when the user asks for it.
                 val web: (String) -> Unit = { runCatching { uriHandler.openUri(it) } }
 
+                val snackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+                val startedMsg = stringResource(R.string.download_started)
+                val openDownloads = stringResource(R.string.download_open_list)
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    app.anpda.data.Downloads.started.collect { name ->
+                        snackbar.currentSnackbarData?.dismiss()
+                        launch {
+                            val r = snackbar.showSnackbar("$startedMsg: $name", actionLabel = openDownloads, withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Long)
+                            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed && stack.lastOrNull() != Screen.Downloads) stack += Screen.Downloads
+                        }
+                    }
+                }
                 CompositionLocalProvider(LocalLinkHandler provides route) {
                     Scaffold(
+                        snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
                         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                         containerColor = MaterialTheme.colorScheme.background,
                         bottomBar = {

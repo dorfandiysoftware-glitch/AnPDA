@@ -6,6 +6,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
@@ -82,9 +84,13 @@ object Downloads {
     fun file(item: DownloadItem) = File(dir, "${item.id}-${safe(item.name)}")
     private fun safe(n: String) = n.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(120).ifEmpty { "file" }
 
+    /** One event per new download (file name), so the UI can tell the user it began and link to the list. */
+    val started = MutableSharedFlow<String>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
     fun enqueue(url: String, name: String) {
         val id = System.currentTimeMillis()
         _items.value = listOf(DownloadItem(id, url, name.ifBlank { url.substringAfterLast('/').substringBefore('?') }, DlState.Running, 0, -1)) + _items.value
+        started.tryEmit(_items.value.first { it.id == id }.name)
         start(id)
     }
 

@@ -265,7 +265,7 @@ private fun FileChip(b: Block.File) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.clickable { app.anpda.data.Downloads.enqueue(b.url, b.name); android.widget.Toast.makeText(ctx, ctx.getString(R.string.download_started), android.widget.Toast.LENGTH_SHORT).show() },
+        modifier = Modifier.clickable { app.anpda.data.Downloads.enqueue(b.url, b.name) },
     ) {
         Text("⬇ ${b.name}", modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
     }

@@ -99,4 +99,5 @@
     <string name="edit_bdate">Birthday (DD.MM.YYYY)</string>
     <string name="edit_about">About me</string>
     <string name="edit_website">Website</string>
+    <string name="download_open_list">Open downloads</string>
 </resources>

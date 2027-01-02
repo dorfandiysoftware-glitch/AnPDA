@@ -99,4 +99,5 @@
     <string name="edit_bdate">Дата народження (ДД.ММ.РРРР)</string>
     <string name="edit_about">Про себе</string>
     <string name="edit_website">Сайт</string>
+    <string name="download_open_list">Відкрити завантаження</string>
 </resources>
